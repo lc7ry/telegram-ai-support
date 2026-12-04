@@ -8,6 +8,19 @@ from aiogram.types import Message
 router = Router(name="diagnostic")
 
 
+@router.message(Command("myid"))
+async def cmd_myid(message: Message) -> None:
+    """Show the personal Telegram user ID of the person who sent the command."""
+    if message.from_user is None:
+        await message.answer("I could not identify the sender.")
+        return
+    await message.answer(
+        f"Your Telegram user ID: <code>{message.from_user.id}</code>\n"
+        "Add this number to AGENT_IDS in your hosting environment.",
+        parse_mode="HTML",
+    )
+
+
 @router.message(Command("chatid"))
 async def cmd_chatid(message: Message) -> None:
     """Reply with the numeric ID of the current group or supergroup."""
