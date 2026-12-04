@@ -59,6 +59,7 @@ Required:
 - `SUPPORT_GROUP_ID` = your general-support group's numeric ID, or `0`
 - `URGENT_GROUP_ID` = your urgent-support group's numeric ID, or `0`
 - `ADMIN_IDS` = comma-separated Telegram numeric IDs for bot admins
+- `AGENT_IDS` = comma-separated Telegram numeric IDs for support agents (not group IDs)
 
 Recommended:
 
@@ -79,6 +80,10 @@ real customer records.
 - Send `/start` to your Telegram bot.
 - Test a normal support request and an urgent request.
 - Confirm normal escalations reach the general-support group and urgent requests reach the urgent-support group.
+- Both support groups must be **supergroups with Topics enabled**.
+- Add the bot as an administrator in both groups with **Manage Topics** permission. It needs this to create one private staff-work topic per ticket.
+- Staff can type directly inside a ticket topic; the bot relays those messages to the customer and copies customer replies back into that same topic.
+- Ticket topics include Close and Reopen buttons. Admins in `ADMIN_IDS` can run `/clearchat` inside a ticket topic to delete that topic and recreate a clean one for the same ticket.
 
 The dashboard is served by the same process as the bot. Do not create a second
 bot deployment with the same token: Telegram long polling should have one active
