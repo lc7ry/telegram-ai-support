@@ -76,7 +76,7 @@ def _parse_status(value: str) -> Optional[TicketStatus]:
 # ───────────────────────────────────────────────────────── help / stats
 @router.message(Command("admin"), IsAgent())
 async def cmd_admin(message: Message) -> None:
-    await message.answer(t("admin_help", "en"))
+    await message.answer(t("admin_help", "ckb"))
 
 
 @router.message(Command("stats"), IsAgent())
@@ -85,7 +85,7 @@ async def cmd_stats(message: Message, session: AsyncSession) -> None:
     await message.answer(
         t(
             "stats_header",
-            "en",
+            "ckb",
             total=data["total_tickets"],
             open=data["open_tickets"],
             urgent=data["urgent_tickets"],
@@ -119,7 +119,7 @@ async def cmd_tickets(message: Message, session: AsyncSession) -> None:
         session, status=status, is_urgent=is_urgent, limit=15, order="priority"
     )
     if not rows:
-        await message.answer(t("no_tickets", "en"))
+        await message.answer(t("no_tickets", "ckb"))
         return
     lines = [f"📋 Tickets ({label}):"] + [_ticket_line(tk) for tk in rows]
     await message.answer("\n".join(lines))
@@ -131,9 +131,9 @@ async def cmd_urgent(message: Message, session: AsyncSession) -> None:
         session, is_urgent=True, active_only=True, limit=15, order="priority"
     )
     if not rows:
-        await message.answer(t("no_tickets", "en"))
+        await message.answer(t("no_tickets", "ckb"))
         return
-    lines = [t("urgent_header", "en")] + [_ticket_line(tk) for tk in rows]
+    lines = [t("urgent_header", "ckb")] + [_ticket_line(tk) for tk in rows]
     await message.answer("\n".join(lines))
 
 
@@ -142,12 +142,12 @@ async def cmd_urgent(message: Message, session: AsyncSession) -> None:
 async def cmd_assign(message: Message, session: AsyncSession) -> None:
     args = _tail(message)
     if not args:
-        await message.answer(t("assign_usage", "en"))
+        await message.answer(t("assign_usage", "ckb"))
         return
 
     ticket = await tickets_service.get_ticket_by_ref(session, args[0])
     if ticket is None:
-        await message.answer(t("admin_notfound", "en", ref=args[0].upper()))
+        await message.answer(t("admin_notfound", "ckb", ref=args[0].upper()))
         return
 
     agent = None
@@ -172,20 +172,20 @@ async def cmd_assign(message: Message, session: AsyncSession) -> None:
         entity_id=ticket.id,
         extra={"agent_id": agent.id},
     )
-    await message.answer(t("assign_ok", "en", ref=ticket.public_ref, agent=agent.name))
+    await message.answer(t("assign_ok", "ckb", ref=ticket.public_ref, agent=agent_label))
 
 
 @router.message(Command("reply"), IsAgent())
 async def cmd_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
     parts = (message.text or "").split(maxsplit=2)
     if len(parts) < 3:
-        await message.answer(t("reply_usage", "en"))
+        await message.answer(t("reply_usage", "ckb"))
         return
     ref, body = parts[1], parts[2].strip()
 
     ticket = await tickets_service.get_ticket_by_ref(session, ref)
     if ticket is None:
-        await message.answer(t("admin_notfound", "en", ref=ref.upper()))
+        await message.answer(t("admin_notfound", "ckb", ref=ref.upper()))
         return
 
     actor_type, actor_id = _actor(message)
@@ -216,7 +216,7 @@ async def cmd_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
-    await message.answer(t("reply_ok", "en", ref=ticket.public_ref))
+    await message.answer(t("reply_ok", "ckb", ref=ticket.public_ref))
 
 
 # ───────────────────────────────────────────────────────── close / reopen
@@ -228,7 +228,7 @@ async def cmd_close(message: Message, session: AsyncSession) -> None:
         return
     ticket = await tickets_service.get_ticket_by_ref(session, args[0])
     if ticket is None:
-        await message.answer(t("admin_notfound", "en", ref=args[0].upper()))
+        await message.answer(t("admin_notfound", "ckb", ref=args[0].upper()))
         return
 
     actor_type, actor_id = _actor(message)
@@ -252,7 +252,7 @@ async def cmd_close(message: Message, session: AsyncSession) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
-    await message.answer(t("close_ok", "en", ref=ticket.public_ref))
+    await message.answer(t("close_ok", "ckb", ref=ticket.public_ref))
 
 
 @router.message(Command("reopen"), IsAgent())
@@ -263,7 +263,7 @@ async def cmd_reopen(message: Message, session: AsyncSession) -> None:
         return
     ticket = await tickets_service.get_ticket_by_ref(session, args[0])
     if ticket is None:
-        await message.answer(t("admin_notfound", "en", ref=args[0].upper()))
+        await message.answer(t("admin_notfound", "ckb", ref=args[0].upper()))
         return
 
     actor_type, actor_id = _actor(message)
@@ -278,7 +278,7 @@ async def cmd_reopen(message: Message, session: AsyncSession) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
-    await message.answer(t("reopen_ok", "en", ref=ticket.public_ref))
+    await message.answer(t("reopen_ok", "ckb", ref=ticket.public_ref))
 
 
 # ───────────────────────────────────────────────────────── ban / unban
@@ -300,7 +300,7 @@ async def _resolve_user(session: AsyncSession, token: str) -> Optional[User]:
 async def cmd_ban(message: Message, session: AsyncSession) -> None:
     parts = (message.text or "").split(maxsplit=2)
     if len(parts) < 2:
-        await message.answer(t("ban_usage", "en"))
+        await message.answer(t("ban_usage", "ckb"))
         return
     user = await _resolve_user(session, parts[1])
     if user is None:
@@ -318,14 +318,14 @@ async def cmd_ban(message: Message, session: AsyncSession) -> None:
         entity_id=user.id,
         extra={"reason": reason},
     )
-    await message.answer(t("ban_ok", "en", who=user.display_name))
+    await message.answer(t("ban_ok", "ckb", who=user.display_name))
 
 
 @router.message(Command("unban"), IsAdmin())
 async def cmd_unban(message: Message, session: AsyncSession) -> None:
     args = _tail(message)
     if not args:
-        await message.answer(t("ban_usage", "en"))
+        await message.answer(t("ban_usage", "ckb"))
         return
     user = await _resolve_user(session, args[0])
     if user is None:
@@ -341,7 +341,7 @@ async def cmd_unban(message: Message, session: AsyncSession) -> None:
         entity_type="user",
         entity_id=user.id,
     )
-    await message.answer(t("unban_ok", "en", who=user.display_name))
+    await message.answer(t("unban_ok", "ckb", who=user.display_name))
 
 
 # ───────────────────────────────────────────────────────── broadcast
@@ -349,7 +349,7 @@ async def cmd_unban(message: Message, session: AsyncSession) -> None:
 async def cmd_broadcast(message: Message, session: AsyncSession) -> None:
     parts = (message.text or "").split(maxsplit=1)
     if len(parts) < 2 or not parts[1].strip():
-        await message.answer(t("broadcast_usage", "en"))
+        await message.answer(t("broadcast_usage", "ckb"))
         return
     body = parts[1].strip()
 
@@ -375,7 +375,7 @@ async def cmd_broadcast(message: Message, session: AsyncSession) -> None:
         actor_id=actor_id,
         extra={"recipients": sent},
     )
-    await message.answer(t("broadcast_ok", "en", count=sent))
+    await message.answer(t("broadcast_ok", "ckb", count=sent))
 
 
 # ───────────────────────────────────────────────────────── agents
@@ -383,10 +383,10 @@ async def cmd_broadcast(message: Message, session: AsyncSession) -> None:
 async def cmd_agents(message: Message, session: AsyncSession) -> None:
     agents = await agents_service.list_agents(session, active_only=False)
     if not agents:
-        await message.answer(t("agents_empty", "en"))
+        await message.answer(t("agents_empty", "ckb"))
         return
     loads = await agents_service.agent_open_counts(session)
-    lines = [t("agents_header", "en")]
+    lines = [t("agents_header", "ckb")]
     for agent in agents:
         dot = "🟢" if agent.is_active else "⚪"
         handle = f" (@{agent.username})" if agent.username else ""
@@ -397,10 +397,13 @@ async def cmd_agents(message: Message, session: AsyncSession) -> None:
 # ───────────────────────────────────────────────────────── take ownership
 def _ticket_action_keyboard(ticket: Ticket) -> InlineKeyboardMarkup:
     if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
-        button = InlineKeyboardButton(text="🔓 Reopen ticket", callback_data=f"reopen_ticket:{ticket.id}")
-    else:
-        button = InlineKeyboardButton(text="✅ Close ticket", callback_data=f"close_ticket:{ticket.id}")
-    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+        return InlineKeyboardMarkup(inline_keyboard=[[
+            InlineKeyboardButton(text="🔓 تیکێت بکەرەوە", callback_data=f"reopen_ticket:{ticket.id}")
+        ]])
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="✅ داخستن و هێشتنەوە", callback_data=f"close_keep:{ticket.id}"),
+        InlineKeyboardButton(text="🗑 داخستن و سڕینەوە", callback_data=f"delete_ticket:{ticket.id}"),
+    ]])
 
 
 @router.callback_query(F.data.startswith("own:"))
@@ -423,7 +426,8 @@ async def on_take_ownership(
         await callback.answer("You are not registered as support staff. Ask an admin to add your Telegram ID to AGENT_IDS.", show_alert=True)
         return
 
-    name = tg.full_name or (f"@{tg.username}" if tg.username else str(tg.id))
+    name = tg.full_name or (f"@{tg.username}" if tg.username else "کارمەندی پشتگیری")
+    agent_label = f"{agent.name} (@{agent.username})" if agent.username else agent.name
     agent = await agents_service.get_or_create_agent(
         session, tg.id, name, username=tg.username
     )
@@ -458,7 +462,7 @@ async def on_take_ownership(
         entity_id=ticket.id,
         extra={"agent_id": agent.id},
     )
-    await callback.answer(t("owner_taken", "en", agent=agent.name))
+    await callback.answer(t("owner_taken", "ckb", agent=agent.name))
     close_keyboard = _ticket_action_keyboard(ticket)
     try:
         if callback.message is not None:
@@ -467,64 +471,127 @@ async def on_take_ownership(
                 chat_id=callback.message.chat.id,
                 message_thread_id=callback.message.message_thread_id,
                 text=(
-                    f"🛠 Ticket {ticket.public_ref} is now assigned to {agent.name}.\n"
-                    "You can reply to the customer by simply typing in this topic. "
-                    "Use the button below to close or reopen the ticket."
+                    f"🙋 تیکێتی {ticket.public_ref} وەرگیرا لەلایەن: {agent_label}.\n"
+                    "بۆ وەڵامدانەوە بە کڕیار، نامەکەت لەم بابەتەدا بنووسە. "
+                    "دەتوانیت تیکێتەکە دابخەیت یان بیسڕیتەوە."
                 ),
             )
     except Exception:  # noqa: BLE001
         pass
-    await bot_services.alert_group(bot, f"🙋 {agent.name} took ownership of {ticket.public_ref}")
+    await bot_services.alert_group(bot, f"🙋 {agent_label} تیکێتی {ticket.public_ref}ی وەرگرت.")
 
 
+@router.callback_query(F.data.startswith("close_keep:"))
 @router.callback_query(F.data.startswith("close_ticket:"))
-async def on_close_ticket_button(
-    callback: CallbackQuery, session: AsyncSession
-) -> None:
+async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession) -> None:
     try:
         ticket_id = int((callback.data or "").split(":", 1)[1])
     except (IndexError, ValueError):
         await callback.answer()
         return
-
     tg = callback.from_user
     if await bot_services.is_staff(session, tg.id) is None:
-        await callback.answer("Only registered support staff can close tickets.", show_alert=True)
+        await callback.answer("⛔ تەنها کارمەندانی پشتگیری دەتوانن تیکێت دابخەن.", show_alert=True)
         return
-
     ticket = await tickets_service.get_ticket(session, ticket_id)
     if ticket is None:
-        await callback.answer("Ticket not found", show_alert=True)
+        await callback.answer("تیکێتەکە نەدۆزرایەوە.", show_alert=True)
         return
     if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
-        await callback.answer("This ticket is already closed.", show_alert=True)
+        await callback.answer("ئەم تیکێتە پێشتر داخراوە.", show_alert=True)
         return
-
-    await tickets_service.close_ticket(
-        session, ticket, note=f"Closed from Telegram by {tg.id}"
-    )
+    await tickets_service.close_ticket(session, ticket, note="داخرا و هێڵرایەوە")
     await notifications_service.notify_customer(
-        session,
-        type=NotificationType.FEEDBACK_REQUEST,
-        title=f"Rate ticket {ticket.public_ref}",
-        body=ticket.public_ref,
-        user_id=ticket.user_id,
-        ticket_id=ticket.id,
+        session, type=NotificationType.FEEDBACK_REQUEST,
+        title=f"هەڵسەنگاندنی تیکێتی {ticket.public_ref}",
+        body=ticket.public_ref, user_id=ticket.user_id, ticket_id=ticket.id,
     )
     await audit_service.log_action(
-        session,
-        action="ticket.close",
-        actor_type="agent",
-        actor_id=tg.id,
-        entity_type="ticket",
-        entity_id=ticket.id,
+        session, action="ticket.close", actor_type="agent", actor_id=tg.id,
+        entity_type="ticket", entity_id=ticket.id,
     )
-    await callback.answer("Ticket closed successfully.")
+    await callback.answer("تیکێتەکە داخرا و هێڵرایەوە.")
     try:
         if callback.message is not None:
             await callback.message.edit_reply_markup(reply_markup=_ticket_action_keyboard(ticket))
-            await callback.message.answer(f"🔒 {ticket.public_ref} is closed. Use Reopen if the customer needs more help.")
-    except Exception:  # noqa: BLE001
+            await callback.message.answer(f"🔒 تیکێتی {ticket.public_ref} داخرا و مێژووی گفتوگۆکەی پارێزرا.")
+    except Exception:
+        pass
+
+
+@router.callback_query(F.data.startswith("delete_ticket:"))
+async def on_delete_ticket_request(callback: CallbackQuery, session: AsyncSession) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+    if await bot_services.is_staff(session, callback.from_user.id) is None:
+        await callback.answer("⛔ مۆڵەتت نییە.", show_alert=True)
+        return
+    ticket = await tickets_service.get_ticket(session, ticket_id)
+    if ticket is None:
+        await callback.answer("تیکێتەکە نەدۆزرایەوە.", show_alert=True)
+        return
+    confirm = InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="🗑 بەڵێ، بیسڕەوە", callback_data=f"confirm_delete_ticket:{ticket.id}"),
+        InlineKeyboardButton(text="↩ نەخێر", callback_data=f"cancel_delete_ticket:{ticket.id}"),
+    ]])
+    await callback.answer()
+    if callback.message is not None:
+        await callback.message.answer(
+            f"⚠️ دڵنیایت؟ تیکێتی {ticket.public_ref} و هەموو مێژووی گفتوگۆکەی دەسڕدرێتەوە. ئەم کردارە ناگەڕێتەوە.",
+            reply_markup=confirm,
+        )
+
+
+@router.callback_query(F.data.startswith("cancel_delete_ticket:"))
+async def on_cancel_delete_ticket(callback: CallbackQuery) -> None:
+    await callback.answer("سڕینەوە هەڵوەشێنرایەوە.")
+    try:
+        if callback.message is not None:
+            await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:
+        pass
+
+
+@router.callback_query(F.data.startswith("confirm_delete_ticket:"))
+async def on_confirm_delete_ticket(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+    tg = callback.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        await callback.answer("⛔ مۆڵەتت نییە.", show_alert=True)
+        return
+    ticket = await tickets_service.get_ticket(session, ticket_id)
+    if ticket is None:
+        await callback.answer("تیکێتەکە پێشتر سڕاوەتەوە.", show_alert=True)
+        return
+    thread = await bot_services.get_ticket_thread(session, ticket.id)
+    try:
+        if thread is not None:
+            await bot.delete_forum_topic(chat_id=thread.chat_id, message_thread_id=thread.message_thread_id)
+            await session.delete(thread)
+        await audit_service.log_action(
+            session, action="ticket.delete",
+            actor_type="admin" if settings.is_admin(tg.id) else "agent",
+            actor_id=tg.id, entity_type="ticket", entity_id=ticket.id,
+            extra={"public_ref": ticket.public_ref, "subject": ticket.subject},
+        )
+        await session.delete(ticket)
+        await session.flush()
+    except Exception as exc:
+        await callback.answer(f"نەتوانرا تیکێتەکە بسڕدرێتەوە: {str(exc)[:120]}", show_alert=True)
+        return
+    await callback.answer("تیکێت و مێژووی گفتوگۆکە سڕانەوە.")
+    try:
+        if callback.message is not None:
+            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.message.answer(f"🗑 تیکێتی {ticket.public_ref} بە تەواوی سڕایەوە.")
+    except Exception:
         pass
 
 
@@ -548,11 +615,11 @@ async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession
         session, action="ticket.reopen", actor_type="agent", actor_id=tg.id,
         entity_type="ticket", entity_id=ticket.id,
     )
-    await callback.answer("Ticket reopened.")
+    await callback.answer("تیکێتەکە کرایەوە.")
     try:
         if callback.message is not None:
             await callback.message.edit_reply_markup(reply_markup=_ticket_action_keyboard(ticket))
-            await callback.message.answer(f"🔓 {ticket.public_ref} has been reopened. The live conversation is active again.")
+            await callback.message.answer(f"🔓 تیکێتی {ticket.public_ref} دووبارە کرایەوە و گفتوگۆکە چالاکە.")
     except Exception:  # noqa: BLE001
         pass
 
