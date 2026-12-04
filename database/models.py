@@ -25,7 +25,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
-    func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -132,7 +132,7 @@ class User(Base, TimestampMixin):
     message_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     internal_notes: Mapped[Optional[str]] = mapped_column(Text)
 
-    first_seen_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
     last_seen_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
 
     tickets: Mapped[List["Ticket"]] = relationship(
@@ -348,7 +348,7 @@ class TicketAssignment(Base):
         ForeignKey("administrators.id", ondelete="SET NULL")
     )
     note: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
 
     ticket: Mapped["Ticket"] = relationship(back_populates="assignments")
 
@@ -370,7 +370,7 @@ class TicketStatusHistory(Base):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     note: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
 
     ticket: Mapped["Ticket"] = relationship(back_populates="status_history")
 
@@ -387,7 +387,7 @@ class CustomerFeedback(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     rating: Mapped[int] = mapped_column(Integer, nullable=False)   # 1..5
     comment: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
 
     ticket: Mapped["Ticket"] = relationship(back_populates="feedback")
 
@@ -440,7 +440,7 @@ class Notification(Base):
     is_sent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     error: Mapped[Optional[str]] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
 
 
 # ─────────────────────────────────────────────────────────────── system settings
@@ -472,7 +472,7 @@ class AuditLog(Base):
     extra: Mapped[Optional[dict]] = mapped_column("meta", JSON)
     ip_address: Mapped[Optional[str]] = mapped_column(String(64))
     user_agent: Mapped[Optional[str]] = mapped_column(String(255))
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
 
 
 __all__ = [

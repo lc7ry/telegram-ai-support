@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Integer, MetaData, func
+from sqlalchemy import BigInteger, Integer, MetaData, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 # Deterministic constraint names — required so Alembic can autogenerate diffs.
@@ -15,8 +15,11 @@ NAMING_CONVENTION = {
     "pk": "pk_%(table_name)s",
 }
 
-# BIGINT on PostgreSQL, but INTEGER PRIMARY KEY on SQLite (for rowid autoincrement).
-BigIntPK = BigInteger().with_variant(Integer, "sqlite")
+# BIGINT on PostgreSQL, INTEGER on SQLite (rowid autoincrement) and MySQL.
+# MySQL requires a foreign key column's type to match the referenced column
+# exactly (error 3780), and every FK column here is plain INTEGER, so the PK
+# must resolve to INTEGER on MySQL as well.
+BigIntPK = Integer().with_variant(BigInteger, "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -28,8 +31,8 @@ class Base(DeclarativeBase):
 
 class TimestampMixin:
     created_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), nullable=False
+        server_default=text("CURRENT_TIMESTAMP"), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
-        server_default=func.now(), onupdate=func.now(), nullable=False
+        server_default=text("CURRENT_TIMESTAMP"), onupdate=func.now(), nullable=False
     )

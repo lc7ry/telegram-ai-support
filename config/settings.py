@@ -24,6 +24,35 @@ def _split_csv(value: Any) -> List[str]:
     return [part.strip() for part in text.replace(";", ",").split(",") if part.strip()]
 
 
+def _async_database_url(value: Any) -> str:
+    """Upgrade a plain DB URL to its async driver.
+
+    Hosting panels hand out URLs like ``mysql://…`` or ``postgresql://…`` which
+    imply a *synchronous* driver; the app runs on an async engine, so the scheme
+    is rewritten to ``mysql+aiomysql`` / ``postgresql+asyncpg`` / ``sqlite+aiosqlite``.
+    MySQL also gets ``charset=utf8mb4`` so Telegram emoji are stored correctly.
+    """
+    url = "" if value is None else str(value).strip()
+    if not url:
+        return url
+    for prefix, async_prefix in (
+        ("postgresql+psycopg2://", "postgresql+asyncpg://"),
+        ("postgresql+psycopg://", "postgresql+asyncpg://"),
+        ("postgres://", "postgresql+asyncpg://"),
+        ("postgresql://", "postgresql+asyncpg://"),
+        ("mysql+pymysql://", "mysql+aiomysql://"),
+        ("mysql+mysqldb://", "mysql+aiomysql://"),
+        ("mysql://", "mysql+aiomysql://"),
+        ("sqlite://", "sqlite+aiosqlite://"),
+    ):
+        if url.startswith(prefix):
+            url = async_prefix + url[len(prefix):]
+            break
+    if url.startswith("mysql+aiomysql://") and "charset=" not in url:
+        url += ("&" if "?" in url else "?") + "charset=utf8mb4"
+    return url
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -53,6 +82,7 @@ class Settings(BaseSettings):
         url = self.database_url
         return (
             url.replace("+aiosqlite", "")
+            .replace("+aiomysql", "+pymysql")
             .replace("+asyncpg", "+psycopg2")
             .replace("postgresql+psycopg2", "postgresql")
         )
@@ -118,6 +148,11 @@ class Settings(BaseSettings):
     def _parse_int_lists(cls, value: Any) -> List[int]:
         parts = _split_csv(value)
         return [int(p) for p in parts]
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _force_async_driver(cls, value: Any) -> str:
+        return _async_database_url(value)
 
     @field_validator("sync_database_url", "ai_base_url", "ai_api_key", "bot_token", mode="before")
     @classmethod
