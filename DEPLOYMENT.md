@@ -56,7 +56,7 @@ Required:
 - `BOOTSTRAP_ADMIN_EMAIL` = your email
 - `BOOTSTRAP_ADMIN_PASSWORD` = a unique, strong password
 - `AI_PROVIDER=none` (works without a paid AI API)
-- `SUPPORT_GROUP_ID` = your private support group's numeric ID, or `0`
+- `SUPPORT_GROUP_ID` = your general-support group's numeric ID, or `0`\n- `URGENT_GROUP_ID` = your urgent-support group's numeric ID, or `0`
 - `ADMIN_IDS` = comma-separated Telegram numeric IDs for bot admins
 
 Recommended:
@@ -77,7 +77,7 @@ real customer records.
 - Open `https://YOUR-HOST/login` and sign in using the bootstrap admin details.
 - Send `/start` to your Telegram bot.
 - Test a normal support request and an urgent request.
-- Confirm the urgent alert reaches your private support group.
+- Confirm normal escalations reach the general-support group and urgent requests reach the urgent-support group.
 
 The dashboard is served by the same process as the bot. Do not create a second
 bot deployment with the same token: Telegram long polling should have one active
