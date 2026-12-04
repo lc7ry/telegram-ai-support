@@ -427,6 +427,13 @@ async def on_take_ownership(
     agent = await agents_service.get_or_create_agent(
         session, tg.id, name, username=tg.username
     )
+    if (
+        ticket.assigned_agent_id is not None
+        and ticket.assigned_agent_id != agent.id
+        and not settings.is_admin(tg.id)
+    ):
+        await callback.answer("This ticket is already owned by another agent.", show_alert=True)
+        return
     await tickets_service.assign_ticket(
         session, ticket, agent_id=agent.id, note="Taken via Telegram support group"
     )
@@ -495,6 +502,14 @@ async def on_close_ticket_button(
 
     await tickets_service.close_ticket(
         session, ticket, note=f"Closed from Telegram by {tg.id}"
+    )
+    await notifications_service.notify_customer(
+        session,
+        type=NotificationType.FEEDBACK_REQUEST,
+        title=f"Rate ticket {ticket.public_ref}",
+        body=ticket.public_ref,
+        user_id=ticket.user_id,
+        ticket_id=ticket.id,
     )
     await audit_service.log_action(
         session,
@@ -613,6 +628,12 @@ async def on_staff_topic_message(message: Message, session: AsyncSession, bot: B
         content_type = ContentType.TEXT
 
     agent = await agents_service.get_agent_by_telegram_id(session, tg.id)
+    if (
+        not settings.is_admin(tg.id)
+        and (agent is None or ticket.assigned_agent_id != agent.id)
+    ):
+        await message.reply("This ticket is assigned to another agent. Only its owner or an admin can reply.")
+        return
     await tickets_service.add_message(
         session, ticket, direction=MessageDirection.OUTBOUND,
         sender_type=SenderType.AGENT if agent else SenderType.ADMIN,
