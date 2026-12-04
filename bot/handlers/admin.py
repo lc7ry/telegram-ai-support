@@ -418,25 +418,25 @@ async def on_take_ownership(
 
     ticket = await tickets_service.get_ticket(session, ticket_id)
     if ticket is None:
-        await callback.answer("Ticket not found", show_alert=True)
+        await callback.answer("تیکێتەکە نەدۆزرایەوە.", show_alert=True)
         return
 
     tg = callback.from_user
     if await bot_services.is_staff(session, tg.id) is None:
-        await callback.answer("You are not registered as support staff. Ask an admin to add your Telegram ID to AGENT_IDS.", show_alert=True)
+        await callback.answer("تۆ وەک کارمەندی پشتگیری تۆمار نەکراویت. تکایە داوا لە ئەدمین بکە زیادت بکات.", show_alert=True)
         return
 
     name = tg.full_name or (f"@{tg.username}" if tg.username else "کارمەندی پشتگیری")
-    agent_label = f"{agent.name} (@{agent.username})" if agent.username else agent.name
     agent = await agents_service.get_or_create_agent(
         session, tg.id, name, username=tg.username
     )
+    agent_label = f"{agent.name} (@{agent.username})" if agent.username else agent.name
     if (
         ticket.assigned_agent_id is not None
         and ticket.assigned_agent_id != agent.id
         and not settings.is_admin(tg.id)
     ):
-        await callback.answer("This ticket is already owned by another agent.", show_alert=True)
+        await callback.answer("ئەم تیکێتە پێشتر لەلایەن کارمەندێکی ترەوە وەرگیراوە.", show_alert=True)
         return
     await tickets_service.assign_ticket(
         session, ticket, agent_id=agent.id, note="Taken via Telegram support group"
@@ -462,7 +462,7 @@ async def on_take_ownership(
         entity_id=ticket.id,
         extra={"agent_id": agent.id},
     )
-    await callback.answer(t("owner_taken", "ckb", agent=agent.name))
+    await callback.answer(t("owner_taken", "ckb", agent=agent_label))
     close_keyboard = _ticket_action_keyboard(ticket)
     try:
         if callback.message is not None:
@@ -604,7 +604,7 @@ async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession
         return
     tg = callback.from_user
     if await bot_services.is_staff(session, tg.id) is None:
-        await callback.answer("Only support staff can reopen tickets.", show_alert=True)
+        await callback.answer("تەنها کارمەندانی پشتگیری دەتوانن تیکێت بکەنەوە.", show_alert=True)
         return
     ticket = await tickets_service.get_ticket(session, ticket_id)
     if ticket is None:
