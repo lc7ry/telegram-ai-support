@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-DEFAULT_LANGUAGE = "en"
+DEFAULT_LANGUAGE = "ckb"
 
 LANGUAGES: Dict[str, str] = {
     "en": "🇬🇧 English",
