@@ -34,6 +34,8 @@ from database.models import (
     TicketPriority,
     TicketStatus,
     User,
+    ContentType,
+    TicketTelegramThread,
 )
 
 router = Router(name="admin")
@@ -393,6 +395,14 @@ async def cmd_agents(message: Message, session: AsyncSession) -> None:
 
 
 # ───────────────────────────────────────────────────────── take ownership
+def _ticket_action_keyboard(ticket: Ticket) -> InlineKeyboardMarkup:
+    if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
+        button = InlineKeyboardButton(text="🔓 Reopen ticket", callback_data=f"reopen_ticket:{ticket.id}")
+    else:
+        button = InlineKeyboardButton(text="✅ Close ticket", callback_data=f"close_ticket:{ticket.id}")
+    return InlineKeyboardMarkup(inline_keyboard=[[button]])
+
+
 @router.callback_query(F.data.startswith("own:"))
 async def on_take_ownership(
     callback: CallbackQuery, session: AsyncSession, bot: Bot
@@ -442,11 +452,7 @@ async def on_take_ownership(
         extra={"agent_id": agent.id},
     )
     await callback.answer(t("owner_taken", "en", agent=agent.name))
-    close_keyboard = InlineKeyboardMarkup(
-        inline_keyboard=[[
-            InlineKeyboardButton(text="✅ Close ticket", callback_data=f"close_ticket:{ticket.id}")
-        ]]
-    )
+    close_keyboard = _ticket_action_keyboard(ticket)
     try:
         if callback.message is not None:
             await callback.message.edit_reply_markup(reply_markup=close_keyboard)
@@ -498,10 +504,125 @@ async def on_close_ticket_button(
     await callback.answer("Ticket closed successfully.")
     try:
         if callback.message is not None:
-            await callback.message.edit_reply_markup(reply_markup=None)
-            await callback.message.answer(f"🔒 {ticket.public_ref} has been closed by {tg.full_name}.")
+            await callback.message.edit_reply_markup(reply_markup=_ticket_action_keyboard(ticket))
+            await callback.message.answer(f"🔒 {ticket.public_ref} is closed. Use Reopen if the customer needs more help.")
     except Exception:  # noqa: BLE001
         pass
+
+
+@router.callback_query(F.data.startswith("reopen_ticket:"))
+async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+    tg = callback.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        await callback.answer("Only support staff can reopen tickets.", show_alert=True)
+        return
+    ticket = await tickets_service.get_ticket(session, ticket_id)
+    if ticket is None:
+        await callback.answer("Ticket not found", show_alert=True)
+        return
+    await tickets_service.reopen_ticket(session, ticket, note=f"Reopened from Telegram by {tg.id}")
+    await audit_service.log_action(
+        session, action="ticket.reopen", actor_type="agent", actor_id=tg.id,
+        entity_type="ticket", entity_id=ticket.id,
+    )
+    await callback.answer("Ticket reopened.")
+    try:
+        if callback.message is not None:
+            await callback.message.edit_reply_markup(reply_markup=_ticket_action_keyboard(ticket))
+            await callback.message.answer(f"🔓 {ticket.public_ref} has been reopened. The live conversation is active again.")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ───────────────────────────────────────────────────────────── admin-only topic reset
+@router.message(Command("clearchat"), IsAdmin())
+async def cmd_clearchat(message: Message, session: AsyncSession, bot: Bot) -> None:
+    if message.chat.type != "supergroup" or message.message_thread_id is None:
+        await message.answer("Use /clearchat inside the ticket's forum topic.")
+        return
+    thread = await bot_services.get_thread_ticket(session, message.chat.id, message.message_thread_id)
+    if thread is None:
+        await message.answer("This topic is not linked to a support ticket.")
+        return
+    ticket = await tickets_service.get_ticket(session, thread.ticket_id)
+    if ticket is None:
+        await message.answer("Ticket not found.")
+        return
+    try:
+        await bot.delete_forum_topic(chat_id=thread.chat_id, message_thread_id=thread.message_thread_id)
+        new_topic = await bot.create_forum_topic(
+            chat_id=thread.chat_id, name=f"🧹 {ticket.public_ref} · {ticket.subject[:45]}"
+        )
+        thread.message_thread_id = new_topic.message_thread_id
+        await session.flush()
+        await bot.send_message(
+            chat_id=thread.chat_id, message_thread_id=thread.message_thread_id,
+            text=f"🧹 Chat history cleared by admin.\n🎫 <b>{ticket.public_ref}</b> — {ticket.subject}\nStatus: <b>{ticket.status.value}</b>",
+            reply_markup=_ticket_action_keyboard(ticket), parse_mode="HTML",
+        )
+    except Exception as exc:  # noqa: BLE001
+        await message.answer(
+            f"Could not clear this topic. Make sure the bot is an administrator with Manage Topics permission. ({str(exc)[:180]})"
+        )
+
+
+# ───────────────────────────────────────────────────────────── live staff chat
+@router.message(F.message_thread_id)
+async def on_staff_topic_message(message: Message, session: AsyncSession, bot: Bot) -> None:
+    if message.chat.type != "supergroup" or message.from_user is None or message.from_user.is_bot:
+        return
+    thread = await bot_services.get_thread_ticket(session, message.chat.id, message.message_thread_id)
+    if thread is None:
+        return
+    tg = message.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        return
+    ticket = await tickets_service.get_ticket(session, thread.ticket_id)
+    if ticket is None:
+        return
+    if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
+        await message.reply("This ticket is closed. Press Reopen on the ticket controls before replying.")
+        return
+    user = await users_service.get_user(session, ticket.user_id)
+    if user is None or user.is_blocked_bot:
+        await message.reply("The customer cannot currently receive bot messages.")
+        return
+
+    content = message.text or message.caption or "[attachment]"
+    if message.photo:
+        content_type = ContentType.PHOTO
+    elif message.document:
+        content_type = ContentType.DOCUMENT
+    elif message.voice:
+        content_type = ContentType.VOICE
+    elif message.video:
+        content_type = ContentType.VIDEO
+    elif message.sticker:
+        content_type = ContentType.STICKER
+    elif message.audio:
+        content_type = ContentType.OTHER
+    else:
+        content_type = ContentType.TEXT
+
+    agent = await agents_service.get_agent_by_telegram_id(session, tg.id)
+    await tickets_service.add_message(
+        session, ticket, direction=MessageDirection.OUTBOUND,
+        sender_type=SenderType.AGENT if agent else SenderType.ADMIN,
+        content=content, content_type=content_type,
+        agent_id=agent.id if agent else None,
+        telegram_message_id=message.message_id,
+    )
+    if ticket.status in {TicketStatus.OPEN, TicketStatus.PENDING, TicketStatus.ASSIGNED}:
+        await tickets_service.set_waiting_customer(session, ticket)
+    try:
+        await bot.copy_message(chat_id=user.telegram_id, from_chat_id=message.chat.id, message_id=message.message_id)
+    except Exception as exc:  # noqa: BLE001
+        await message.reply(f"Could not deliver the reply to the customer: {str(exc)[:160]}")
 
 
 __all__ = ["router"]
