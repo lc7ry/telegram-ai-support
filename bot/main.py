@@ -13,7 +13,6 @@ from aiogram.fsm.storage.memory import MemoryStorage
 from backend.services import settings_service
 from bot import services as bot_services
 from bot.handlers import all_routers
-from bot.jobs import maintenance_loop
 from bot.middlewares import (
     AntiSpamMiddleware,
     DbSessionMiddleware,
@@ -85,7 +84,6 @@ async def run_bot() -> None:
     dispatcher = build_dispatcher()
 
     notify_task = asyncio.create_task(notification_loop(bot), name="notify-loop")
-    maintenance_task = asyncio.create_task(maintenance_loop(bot), name="maintenance-loop")
 
     try:
         await bot.delete_webhook(drop_pending_updates=True)
@@ -94,7 +92,7 @@ async def run_bot() -> None:
             bot, allowed_updates=dispatcher.resolve_used_update_types()
         )
     finally:
-        for task in (notify_task, maintenance_task):
+        for task in (notify_task,):
             task.cancel()
         await asyncio.gather(notify_task, maintenance_task, return_exceptions=True)
         await bot.session.close()
