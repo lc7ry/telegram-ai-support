@@ -56,7 +56,8 @@ Required:
 - `BOOTSTRAP_ADMIN_EMAIL` = your email
 - `BOOTSTRAP_ADMIN_PASSWORD` = a unique, strong password
 - `AI_PROVIDER=none` (works without a paid AI API)
-- `SUPPORT_GROUP_ID` = your general-support group's numeric ID, or `0`\n- `URGENT_GROUP_ID` = your urgent-support group's numeric ID, or `0`
+- `SUPPORT_GROUP_ID` = your general-support group's numeric ID, or `0`
+- `URGENT_GROUP_ID` = your urgent-support group's numeric ID, or `0`
 - `ADMIN_IDS` = comma-separated Telegram numeric IDs for bot admins
 
 Recommended:
