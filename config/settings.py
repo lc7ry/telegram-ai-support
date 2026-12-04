@@ -25,30 +25,35 @@ def _split_csv(value: Any) -> List[str]:
 
 
 def _async_database_url(value: Any) -> str:
-    """Upgrade a plain DB URL to its async driver.
+    """Force any DB URL onto the app's *async* driver.
 
-    Hosting panels hand out URLs like ``mysql://…`` or ``postgresql://…`` which
-    imply a *synchronous* driver; the app runs on an async engine, so the scheme
-    is rewritten to ``mysql+aiomysql`` / ``postgresql+asyncpg`` / ``sqlite+aiosqlite``.
-    MySQL also gets ``charset=utf8mb4`` so Telegram emoji are stored correctly.
+    Hosting panels hand out URLs like ``mysql://…``, ``mariadb://…`` or
+    ``postgres://…`` which imply a *synchronous* driver (``MySQLdb``/``psycopg2``);
+    the app runs on an async engine, so the backend is rewritten to
+    ``mysql+aiomysql`` / ``postgresql+asyncpg`` / ``sqlite+aiosqlite``. This is
+    done by backend name (not a fixed prefix list) and case-insensitively, so
+    every MySQL variant — ``mysql://``, ``mariadb://``, ``mysql+pymysql://``,
+    ``mysql+mysqldb://`` … — maps to ``mysql+aiomysql`` and never reaches the
+    missing ``MySQLdb`` driver. MySQL also gets ``charset=utf8mb4`` so Telegram
+    emoji are stored correctly.
     """
     url = "" if value is None else str(value).strip()
-    if not url:
+    if not url or "://" not in url:
         return url
-    for prefix, async_prefix in (
-        ("postgresql+psycopg2://", "postgresql+asyncpg://"),
-        ("postgresql+psycopg://", "postgresql+asyncpg://"),
-        ("postgres://", "postgresql+asyncpg://"),
-        ("postgresql://", "postgresql+asyncpg://"),
-        ("mysql+pymysql://", "mysql+aiomysql://"),
-        ("mysql+mysqldb://", "mysql+aiomysql://"),
-        ("mysql://", "mysql+aiomysql://"),
-        ("sqlite://", "sqlite+aiosqlite://"),
-    ):
-        if url.startswith(prefix):
-            url = async_prefix + url[len(prefix):]
-            break
-    if url.startswith("mysql+aiomysql://") and "charset=" not in url:
+
+    scheme, _, rest = url.partition("://")
+    backend = scheme.split("+", 1)[0].lower()
+    if backend in {"mysql", "mariadb"}:
+        new_scheme = "mysql+aiomysql"
+    elif backend in {"postgres", "postgresql"}:
+        new_scheme = "postgresql+asyncpg"
+    elif backend == "sqlite":
+        new_scheme = "sqlite+aiosqlite"
+    else:
+        return url
+
+    url = f"{new_scheme}://{rest}"
+    if new_scheme == "mysql+aiomysql" and "charset=" not in url:
         url += ("&" if "?" in url else "?") + "charset=utf8mb4"
     return url
 
