@@ -212,7 +212,11 @@ async def handle_question(
     )
     await notify_admins_new_ticket(session, ticket, user)
     await alert_group(
-        bot, f"🎫 New ticket {ticket.public_ref} — {user.display_name}: {ticket.subject}"
+        bot,
+        f"🎫 New general support ticket {ticket.public_ref} — {user.display_name}: {ticket.subject}\n"
+        f"To reply after taking ownership, send: /reply {ticket.public_ref} Your message",
+        reply_markup=urgent_forward_keyboard(ticket.id, "en"),
+        group_id=settings.support_group_id,
     )
     await message.answer(
         t("ask_escalated", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
