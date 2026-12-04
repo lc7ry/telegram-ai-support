@@ -255,11 +255,11 @@ async def post_ticket_to_group(
     existing = await get_ticket_thread(session, ticket.id)
     text = (
         f"🎫 <b>{escape(ticket.public_ref)}</b> — {escape(ticket.subject)}\n"
-        f"Customer: {escape(user.display_name)} (<code>{user.telegram_id}</code>)\n"
-        f"Priority: {escape(ticket.priority.value)}\n\n"
+        f"کڕیار: {escape(user.display_name)}\n"
+        f"پێشینە: {escape(ticket.priority.value)}\n\n"
         f"{escape((initial_message or ticket.subject)[:2500])}"
     )
-    keyboard = urgent_forward_keyboard(ticket.id, "en")
+    keyboard = urgent_forward_keyboard(ticket.id, "ckb")
     if existing is not None:
         await bot.send_message(
             group_id, text, message_thread_id=existing.message_thread_id,
@@ -348,13 +348,13 @@ async def alert_group(
 async def forward_urgent(bot: Bot, session: AsyncSession, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
     text = t(
         "urgent_forward",
-        "en",
+        "ckb",
         ref=ticket.public_ref,
         name=user.display_name,
         tg=user.telegram_id,
-        user_language=user.language,
+        user_language="کوردی",
         priority=ticket.priority.value,
-        reason=reason or "customer-marked urgent",
+        reason=reason or "داواکاری بەپەلە",
         message=message_text,
     )
     await post_ticket_to_group(
