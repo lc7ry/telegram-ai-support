@@ -249,7 +249,12 @@ async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, m
         reason=reason or "customer-marked urgent",
         message=message_text,
     )
-    await alert_group(\n        bot,\n        text,\n        reply_markup=urgent_forward_keyboard(ticket.id, "en"),\n        group_id=settings.urgent_group_id or settings.support_group_id,\n    )
+    await alert_group(
+        bot,
+        text,
+        reply_markup=urgent_forward_keyboard(ticket.id, "en"),
+        group_id=settings.urgent_group_id or settings.support_group_id,
+    )
 
 
 async def notify_admins_new_ticket(session: AsyncSession, ticket: Ticket, user: User) -> None:
