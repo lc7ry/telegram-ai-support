@@ -478,12 +478,15 @@ async def on_take_ownership(
             )
     except Exception:  # noqa: BLE001
         pass
-    await bot_services.alert_group(bot, f"🙋 {agent_label} تیکێتی {ticket.public_ref}ی وەرگرت.")
+    await bot_services.post_ticket_audit(
+        bot, session, ticket,
+        f"🙋 تیکێتی {ticket.public_ref} وەرگیرا لەلایەن: {agent_label}",
+    )
 
 
 @router.callback_query(F.data.startswith("close_keep:"))
 @router.callback_query(F.data.startswith("close_ticket:"))
-async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession) -> None:
+async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
     try:
         ticket_id = int((callback.data or "").split(":", 1)[1])
     except (IndexError, ValueError):
@@ -509,6 +512,13 @@ async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession)
     await audit_service.log_action(
         session, action="ticket.close", actor_type="agent", actor_id=tg.id,
         entity_type="ticket", entity_id=ticket.id,
+    )
+    closer = tg.full_name or (f"@{tg.username}" if tg.username else "کارمەندی پشتگیری")
+    if tg.username:
+        closer = f"{closer} (@{tg.username})"
+    await bot_services.post_ticket_audit(
+        bot, session, ticket,
+        f"🔒 تیکێتی {ticket.public_ref} داخرا لەلایەن: {closer}",
     )
     await callback.answer("تیکێتەکە داخرا و هێڵرایەوە.")
     try:
@@ -596,7 +606,7 @@ async def on_confirm_delete_ticket(callback: CallbackQuery, session: AsyncSessio
 
 
 @router.callback_query(F.data.startswith("reopen_ticket:"))
-async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession) -> None:
+async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
     try:
         ticket_id = int((callback.data or "").split(":", 1)[1])
     except (IndexError, ValueError):
@@ -614,6 +624,13 @@ async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession
     await audit_service.log_action(
         session, action="ticket.reopen", actor_type="agent", actor_id=tg.id,
         entity_type="ticket", entity_id=ticket.id,
+    )
+    opener = tg.full_name or (f"@{tg.username}" if tg.username else "کارمەندی پشتگیری")
+    if tg.username:
+        opener = f"{opener} (@{tg.username})"
+    await bot_services.post_ticket_audit(
+        bot, session, ticket,
+        f"🔓 تیکێتی {ticket.public_ref} کرایەوە لەلایەن: {opener}",
     )
     await callback.answer("تیکێتەکە کرایەوە.")
     try:
