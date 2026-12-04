@@ -232,8 +232,9 @@ async def on_media(
     )
     if active:
         ticket = active[0]
-        await bot_services.add_customer_followup(
-            session, ticket, text=label, content_type=content_type, file_id=file_id
+        await bot_services.forward_customer_message(
+            bot, session, ticket, user, message,
+            content=label, content_type=content_type, file_id=file_id,
         )
     else:
         classification = await bot_services.classify_message(label, lang)
@@ -247,15 +248,10 @@ async def on_media(
             file_id=file_id,
         )
         await bot_services.notify_admins_new_ticket(session, ticket, user)
-
-    await bot_services.alert_group(
-        bot, f"📎 Attachment on {ticket.public_ref} — {user.display_name}"
-    )
-    if settings.support_group_id:
-        try:
-            await message.forward(settings.support_group_id)
-        except Exception:  # noqa: BLE001 - group may be unset/misconfigured
-            pass
+        target_group = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+        await bot_services.post_ticket_to_group(
+            bot, session, ticket, user, target_group, label
+        )
 
     await message.answer(
         t("media_received", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
@@ -278,6 +274,16 @@ async def on_free_text(
         return
     if text.startswith("/"):
         await message.answer(t("help", lang), reply_markup=main_menu(lang))
+        return
+    active = await tickets_service.get_user_tickets(
+        session, user.id, active_only=True, limit=1
+    )
+    if active:
+        ticket = active[0]
+        await bot_services.forward_customer_message(
+            bot, session, ticket, user, message, content=text,
+            content_type=ContentType.TEXT,
+        )
         return
     await bot_services.handle_question(
         bot, message, session, user, lang, text, within_hours=within_hours
