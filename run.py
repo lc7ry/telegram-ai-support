@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 from pathlib import Path
 
@@ -95,7 +96,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_api = sub.add_parser("api", help="run the FastAPI backend + dashboard")
     p_api.add_argument("--host", default="127.0.0.1")
-    p_api.add_argument("--port", type=int, default=8000)
+    p_api.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     p_api.add_argument("--reload", action="store_true")
     p_api.set_defaults(func=cmd_api)
 
@@ -104,7 +105,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_all = sub.add_parser("all", help="run API and bot together")
     p_all.add_argument("--host", default="127.0.0.1")
-    p_all.add_argument("--port", type=int, default=8000)
+    p_all.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8000")))
     p_all.set_defaults(func=cmd_all)
 
     return parser
