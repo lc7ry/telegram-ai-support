@@ -107,8 +107,8 @@ a persistent volume mounted at `/app` if you use SQLite:
 
 ```bash
 docker build -t telegram-ai-support .
-docker run --env-file .env -p 8000:8000 -v support-data:/app python run.py all --host 0.0.0.0
+docker run --env-file .env -e DATABASE_URL=sqlite+aiosqlite:////data/support.db -p 8000:8000 -v support-data:/data telegram-ai-support
 ```
 
-The container command above should be run as the image command; the image
-already defines the default startup command.
+The image already defines the default startup command. The named volume keeps
+the SQLite database outside the container's replaceable application directory.
