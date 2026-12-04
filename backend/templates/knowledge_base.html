@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block page %}knowledge-base{% endblock %}
+{% block title %}Knowledge Base · {{ app_name }}{% endblock %}
+{% block heading %}Knowledge Base{% endblock %}
+{% block actions %}<button class="btn primary" id="kb-new">+ New entry</button>{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="spread">
+    <p class="muted" style="margin:0">Approved answers the AI may quote. It never answers outside these entries.</p>
+    <input type="search" id="kb-search" placeholder="Search questions…" style="max-width:280px" />
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="spread"><h3><span id="kb-count">{{ entries | length }}</span> entries</h3></div>
+  {% if entries %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>#</th><th>Question</th><th>Language</th><th>Weight</th><th>Used</th><th>Active</th><th></th></tr></thead>
+      <tbody id="kb-rows">
+      {% for e in entries %}
+        <tr data-entry="{{ e.id }}" data-question="{{ e.question }}">
+          <td class="cell-sub">{{ e.id }}</td>
+          <td class="cell-strong">{{ e.question }}<div class="cell-sub">{{ e.tags or '' }}</div></td>
+          <td><span class="chip">{{ e.language }}</span></td>
+          <td>{{ e.weight }}</td>
+          <td>{{ e.usage_count }}</td>
+          <td>{% if e.is_active %}<span class="badge status-resolved">active</span>{% else %}<span class="badge">off</span>{% endif %}</td>
+          <td class="right nowrap">
+            <button class="btn sm" data-edit="{{ e.id }}">Edit</button>
+            <button class="btn sm danger" data-del="{{ e.id }}">Delete</button>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty">No knowledge-base entries yet. Add your first one.</div>{% endif %}
+</div>
+
+<div class="modal-backdrop" id="kb-modal">
+  <div class="modal card">
+    <div class="spread"><h3 id="kb-modal-title">New entry</h3><button class="btn sm ghost" data-modal-close>Close</button></div>
+    <input type="hidden" id="kb-id" />
+    <label class="field"><span>Question</span><input type="text" id="kb-question" /></label>
+    <label class="field"><span>Answer</span><textarea id="kb-answer"></textarea></label>
+    <div class="grid cols-2">
+      <label class="field"><span>Category</span>
+        <select id="kb-category"><option value="">— none —</option>
+          {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field"><span>Language</span>
+        <select id="kb-language"><option value="en">en</option><option value="ar">ar</option><option value="ckb">ckb</option></select>
+      </label>
+      <label class="field"><span>Tags (comma separated)</span><input type="text" id="kb-tags" /></label>
+      <label class="field"><span>Weight (ranking boost)</span><input type="number" id="kb-weight" value="0" /></label>
+    </div>
+    <label class="inline"><input type="checkbox" id="kb-active" checked /> Active</label>
+    <div class="row mt"><button class="btn primary" id="kb-save">Save</button></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  "knowledge-base": function ({ api, toast }) {
+    const modal = document.getElementById("kb-modal");
+    const q = (id) => document.getElementById(id);
+    let editing = null;
+
+    function open(entry) {
+      editing = entry ? entry.id : null;
+      q("kb-modal-title").textContent = entry ? ("Edit #" + entry.id) : "New entry";
+      q("kb-id").value = entry ? entry.id : "";
+      q("kb-question").value = entry ? entry.question : "";
+      q("kb-answer").value = entry ? entry.answer : "";
+      q("kb-category").value = entry && entry.category_id ? entry.category_id : "";
+      q("kb-language").value = entry ? entry.language : "en";
+      q("kb-tags").value = entry ? (entry.tags || "") : "";
+      q("kb-weight").value = entry ? entry.weight : 0;
+      q("kb-active").checked = entry ? !!entry.is_active : true;
+      modal.classList.add("open");
+    }
+
+    q("kb-new").addEventListener("click", () => open(null));
+
+    document.querySelectorAll("[data-edit]").forEach(btn => btn.addEventListener("click", async () => {
+      const id = btn.dataset.edit;
+      const rows = await api("/api/kb");
+      const entry = (rows.items || []).find(e => String(e.id) === String(id));
+      if (entry) open(entry);
+    }));
+
+    q("kb-save").addEventListener("click", async () => {
+      const payload = {
+        question: q("kb-question").value.trim(),
+        answer: q("kb-answer").value.trim(),
+        category_id: q("kb-category").value ? parseInt(q("kb-category").value, 10) : null,
+        language: q("kb-language").value,
+        tags: q("kb-tags").value.trim() || null,
+        weight: parseInt(q("kb-weight").value || "0", 10),
+        is_active: q("kb-active").checked,
+      };
+      if (!payload.question || !payload.answer) { toast("Question and answer are required", "error"); return; }
+      try {
+        if (editing) await api("/api/kb/" + editing, { method: "PATCH", body: payload });
+        else await api("/api/kb", { method: "POST", body: payload });
+        toast("Saved");
+        setTimeout(() => location.reload(), 400);
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    document.querySelectorAll("[data-del]").forEach(btn => btn.addEventListener("click", async () => {
+      if (!window.confirm("Delete this entry?")) return;
+      try { await api("/api/kb/" + btn.dataset.del, { method: "DELETE" }); toast("Deleted"); setTimeout(() => location.reload(), 400); }
+      catch (e) { toast(e.message || "Failed", "error"); }
+    }));
+
+    const search = q("kb-search");
+    if (search) search.addEventListener("input", () => {
+      const term = search.value.toLowerCase();
+      let visible = 0;
+      document.querySelectorAll("#kb-rows tr").forEach(tr => {
+        const show = (tr.dataset.question || "").toLowerCase().includes(term);
+        tr.style.display = show ? "" : "none";
+        if (show) visible++;
+      });
+      q("kb-count").textContent = visible;
+    });
+  }
+});
+</script>
+{% endblock %}

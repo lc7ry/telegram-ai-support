@@ -6,7 +6,7 @@ Nothing is hard-coded: this is the single place where secrets enter the app.
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import Any, List
+from typing import Any, List, Optional
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -60,8 +60,11 @@ class Settings(BaseSettings):
     # --- Telegram ------------------------------------------------------------
     bot_token: str = ""
     support_group_id: int = 0
-    admin_ids: List[int] = Field(default_factory=list)
-    agent_ids: List[int] = Field(default_factory=list)
+    # ``Optional`` list fields keep the CSV before-validator in charge: pydantic
+    # only skips its JSON pre-decoding for union-typed complex fields, so
+    # ``ADMIN_IDS=1,2`` and ``ADMIN_IDS=`` both work (and ``[1,2]`` still does).
+    admin_ids: Optional[List[int]] = Field(default_factory=list)
+    agent_ids: Optional[List[int]] = Field(default_factory=list)
 
     # --- Web / sessions ------------------------------------------------------
     secret_key: str = "change-me"
@@ -93,7 +96,7 @@ class Settings(BaseSettings):
     support_hours_start: int = 9
     support_hours_end: int = 18
     support_timezone: str = "Asia/Baghdad"
-    support_days: List[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
+    support_days: Optional[List[int]] = Field(default_factory=lambda: [0, 1, 2, 3, 4])
 
     # --- Rate limiting -------------------------------------------------------
     rate_limit_window: int = 10

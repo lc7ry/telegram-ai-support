@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block page %}audit{% endblock %}
+{% block title %}Audit Log · {{ app_name }}{% endblock %}
+{% block heading %}Audit Log{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="spread"><h3>{{ logs | length }} recent events</h3>
+    <input type="search" id="audit-search" placeholder="Filter action or actor…" style="max-width:280px" />
+  </div>
+</div>
+
+<div class="card mt">
+  {% if logs %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>IP</th><th>Meta</th></tr></thead>
+      <tbody id="audit-rows">
+      {% for l in logs %}
+        <tr data-text="{{ l.actor_type }} {{ l.action }} {{ l.entity_type or '' }}">
+          <td class="cell-sub nowrap">{{ l.created_at | dt }}</td>
+          <td><span class="chip">{{ l.actor_type }}</span>{% if l.actor_id %} <span class="cell-sub">#{{ l.actor_id }}</span>{% endif %}</td>
+          <td class="cell-strong">{{ l.action }}</td>
+          <td class="cell-sub">{% if l.entity_type %}{{ l.entity_type }}{% if l.entity_id %} #{{ l.entity_id }}{% endif %}{% else %}—{% endif %}</td>
+          <td class="cell-sub">{{ l.ip_address or '—' }}</td>
+          <td class="cell-sub">{{ l.extra or '' }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty">No audit events yet.</div>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  audit: function () {
+    const search = document.getElementById("audit-search");
+    if (!search) return;
+    search.addEventListener("input", () => {
+      const term = search.value.toLowerCase();
+      document.querySelectorAll("#audit-rows tr").forEach(tr => {
+        tr.style.display = (tr.dataset.text || "").toLowerCase().includes(term) ? "" : "none";
+      });
+    });
+  }
+});
+</script>
+{% endblock %}

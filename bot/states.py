@@ -1,0 +1,17 @@
+"""FSM states used by the bot's multi-step flows."""
+from aiogram.fsm.state import State, StatesGroup
+
+
+class AskQuestion(StatesGroup):
+    waiting = State()
+
+
+class UrgentSupport(StatesGroup):
+    waiting = State()
+
+
+class CheckStatus(StatesGroup):
+    waiting = State()
+
+
+__all__ = ["AskQuestion", "UrgentSupport", "CheckStatus"]

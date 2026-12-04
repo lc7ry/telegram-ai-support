@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block page %}agents{% endblock %}
+{% block title %}Agents &amp; Admins · {{ app_name }}{% endblock %}
+{% block heading %}Agents &amp; Administrators{% endblock %}
+{% block actions %}<button class="btn primary" id="ag-new">+ New agent</button>{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="spread"><h3>Support agents</h3><span class="chip">{{ agents | length }} total</span></div>
+  {% if agents %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Name</th><th>Telegram id</th><th>Max concurrent</th><th>Available</th><th>Active</th><th></th></tr></thead>
+      <tbody>
+      {% for a in agents %}
+        <tr>
+          <td class="cell-strong">{{ a.name }}{% if a.username %}<div class="cell-sub">@{{ a.username }}</div>{% endif %}</td>
+          <td class="cell-sub">{{ a.telegram_id or '—' }}</td>
+          <td>{{ a.max_concurrent }}</td>
+          <td>{% if a.is_available %}<span class="badge status-resolved">yes</span>{% else %}<span class="badge">no</span>{% endif %}</td>
+          <td>{% if a.is_active %}<span class="badge status-open">active</span>{% else %}<span class="badge">off</span>{% endif %}</td>
+          <td class="right">
+            <button class="btn sm" data-toggle-avail="{{ a.id }}" data-on="{{ 1 if a.is_available else 0 }}">{{ 'Set busy' if a.is_available else 'Set available' }}</button>
+            {% if a.is_active %}<button class="btn sm danger" data-toggle-active="{{ a.id }}" data-on="1">Deactivate</button>
+            {% else %}<button class="btn sm success" data-toggle-active="{{ a.id }}" data-on="0">Activate</button>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty">No agents yet.</div>{% endif %}
+</div>
+
+{% if can('manage_admins') %}
+<div class="card mt">
+  <div class="spread"><h3>Administrators</h3><button class="btn" id="ad-new">+ New administrator</button></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Last login</th></tr></thead>
+      <tbody>
+      {% for a in administrators %}
+        <tr>
+          <td class="cell-strong">{{ a.username }}</td>
+          <td>{{ a.full_name or '—' }}</td>
+          <td class="cell-sub">{{ a.email or '—' }}</td>
+          <td><span class="badge">{{ a.role.value }}</span></td>
+          <td>{% if a.is_active %}<span class="badge status-resolved">yes</span>{% else %}<span class="badge">no</span>{% endif %}</td>
+          <td class="cell-sub nowrap">{{ a.last_login_at | dt }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- agent modal -->
+<div class="modal-backdrop" id="ag-modal">
+  <div class="modal card">
+    <div class="spread"><h3>New agent</h3><button class="btn sm ghost" data-modal-close>Close</button></div>
+    <label class="field"><span>Name</span><input type="text" id="ag-name" /></label>
+    <div class="grid cols-2">
+      <label class="field"><span>Telegram id</span><input type="number" id="ag-tg" /></label>
+      <label class="field"><span>Username</span><input type="text" id="ag-user" /></label>
+      <label class="field"><span>Max concurrent</span><input type="number" id="ag-max" value="5" /></label>
+    </div>
+    <button class="btn primary" id="ag-save">Create</button>
+  </div>
+</div>
+
+{% if can('manage_admins') %}
+<div class="modal-backdrop" id="ad-modal">
+  <div class="modal card">
+    <div class="spread"><h3>New administrator</h3><button class="btn sm ghost" data-modal-close>Close</button></div>
+    <div class="grid cols-2">
+      <label class="field"><span>Username</span><input type="text" id="ad-username" /></label>
+      <label class="field"><span>Password</span><input type="password" id="ad-password" /></label>
+      <label class="field"><span>Full name</span><input type="text" id="ad-name" /></label>
+      <label class="field"><span>Email</span><input type="email" id="ad-email" /></label>
+      <label class="field"><span>Role</span>
+        <select id="ad-role"><option value="agent">agent</option><option value="admin">admin</option><option value="owner">owner</option></select>
+      </label>
+    </div>
+    <button class="btn primary" id="ad-save">Create</button>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  agents: function ({ api, toast }) {
+    const q = (id) => document.getElementById(id);
+    if (q("ag-new")) q("ag-new").addEventListener("click", () => document.getElementById("ag-modal").classList.add("open"));
+    if (q("ad-new")) q("ad-new").addEventListener("click", () => document.getElementById("ad-modal").classList.add("open"));
+
+    if (q("ag-save")) q("ag-save").addEventListener("click", async () => {
+      try {
+        await api("/api/agents", { method: "POST", body: {
+          name: q("ag-name").value.trim(),
+          telegram_id: q("ag-tg").value ? parseInt(q("ag-tg").value, 10) : null,
+          username: q("ag-user").value.trim() || null,
+          max_concurrent: parseInt(q("ag-max").value || "5", 10),
+        }});
+        toast("Agent created"); setTimeout(() => location.reload(), 400);
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    if (q("ad-save")) q("ad-save").addEventListener("click", async () => {
+      try {
+        await api("/api/admins", { method: "POST", body: {
+          username: q("ad-username").value.trim(),
+          password: q("ad-password").value,
+          full_name: q("ad-name").value.trim() || null,
+          email: q("ad-email").value.trim() || null,
+          role: q("ad-role").value,
+        }});
+        toast("Administrator created"); setTimeout(() => location.reload(), 400);
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    document.querySelectorAll("[data-toggle-avail]").forEach(btn => btn.addEventListener("click", async () => {
+      const on = btn.dataset.on === "1";
+      try { await api("/api/agents/" + btn.dataset.toggleAvail, { method: "PATCH", body: { is_available: !on } }); toast("Updated"); setTimeout(() => location.reload(), 400); }
+      catch (e) { toast(e.message || "Failed", "error"); }
+    }));
+    document.querySelectorAll("[data-toggle-active]").forEach(btn => btn.addEventListener("click", async () => {
+      const on = btn.dataset.on === "1";
+      try { await api("/api/agents/" + btn.dataset.toggleActive, { method: "PATCH", body: { is_active: !on } }); toast("Updated"); setTimeout(() => location.reload(), 400); }
+      catch (e) { toast(e.message || "Failed", "error"); }
+    }));
+  }
+});
+</script>
+{% endblock %}

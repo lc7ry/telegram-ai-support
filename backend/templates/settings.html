@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block page %}settings{% endblock %}
+{% block title %}Settings · {{ app_name }}{% endblock %}
+{% block heading %}Settings{% endblock %}
+{% block actions %}<button class="btn primary" id="set-save">Save changes</button>{% endblock %}
+
+{% block content %}
+<div class="grid cols-3">
+  <div class="card stat"><span class="label">Environment</span><span class="value" style="font-size:18px">{{ config.app_env }}</span></div>
+  <div class="card stat"><span class="label">AI provider</span><span class="value" style="font-size:18px">{{ config.ai_provider }}</span></div>
+  <div class="card stat"><span class="label">AI enabled</span><span class="value" style="font-size:18px">{{ 'yes' if config.ai_enabled else 'no (rules + KB only)' }}</span></div>
+</div>
+
+<div class="card mt">
+  <h3>Support hours</h3>
+  <div class="row wrap">
+    <span class="chip">{{ hours.start }}:00 – {{ hours.end }}:00</span>
+    <span class="chip">{{ hours.timezone }}</span>
+    <span class="chip">days: {{ hours.days | join(', ') }}</span>
+  </div>
+  <p class="muted" style="margin:10px 0 0">Edit these in the table below (<kbd>support_hours_start</kbd>, <kbd>support_hours_end</kbd>, <kbd>support_timezone</kbd>).</p>
+</div>
+
+<div class="card mt">
+  <h3>Runtime configuration</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Value</th><th>Type</th><th>Description</th><th>Public</th></tr></thead>
+      <tbody>
+      {% for s in settings_rows %}
+        <tr>
+          <td class="cell-strong nowrap">{{ s.key }}</td>
+          <td><input type="text" data-setting="{{ s.key }}" value="{{ s.value }}" style="min-width:220px" /></td>
+          <td class="cell-sub">{{ s.value_type }}</td>
+          <td class="cell-sub">{{ s.description or '' }}</td>
+          <td>{% if s.is_public %}<span class="chip">public</span>{% else %}<span class="cell-sub">—</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if not settings_rows %}<div class="empty">No settings rows (run <kbd>python run.py initdb</kbd> to seed defaults).</div>{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  settings: function ({ api, toast }) {
+    document.getElementById("set-save").addEventListener("click", async () => {
+      const values = {};
+      document.querySelectorAll("[data-setting]").forEach(inp => { values[inp.dataset.setting] = inp.value; });
+      try { await api("/api/settings", { method: "PUT", body: { values } }); toast("Settings saved"); }
+      catch (e) { toast(e.message || "Failed", "error"); }
+    });
+  }
+});
+</script>
+{% endblock %}

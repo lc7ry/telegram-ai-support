@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block page %}overview{% endblock %}
+{% block title %}Overview · {{ app_name }}{% endblock %}
+{% block heading %}Overview{% endblock %}
+{% block actions %}<a class="btn primary" href="/dashboard/tickets?order=priority">Open queue</a>{% endblock %}
+
+{% block content %}
+{% set o = data.overview %}
+<div class="grid cols-6">
+  <div class="card stat"><span class="label">Total tickets</span><span class="value" id="s-total">{{ o.total_tickets }}</span></div>
+  <div class="card stat"><span class="label">Open</span><span class="value accent" id="s-open">{{ o.open_tickets }}</span></div>
+  <div class="card stat"><span class="label">Urgent</span><span class="value red" id="s-urgent">{{ o.urgent_tickets }}</span></div>
+  <div class="card stat"><span class="label">Resolved</span><span class="value green" id="s-resolved">{{ o.resolved_tickets }}</span></div>
+  <div class="card stat"><span class="label">Overdue</span><span class="value amber" id="s-overdue">{{ o.overdue_tickets }}</span></div>
+  <div class="card stat"><span class="label">Awaiting reply</span><span class="value" id="s-followup">{{ o.awaiting_followup }}</span></div>
+</div>
+
+<div class="grid cols-4 mt">
+  <div class="card stat"><span class="label">Avg first response</span><span class="value">{{ o.avg_first_response_minutes | minutes }}</span></div>
+  <div class="card stat"><span class="label">Avg resolution</span><span class="value">{{ o.avg_resolution_minutes | minutes }}</span></div>
+  <div class="card stat"><span class="label">CSAT score</span><span class="value">{{ o.csat_average if o.csat_average is not none else '—' }}{% if o.csat_count %} <span class="muted" style="font-size:13px">/5 · {{ o.csat_count }} ratings</span>{% endif %}</span></div>
+  <div class="card stat"><span class="label">Active agents</span><span class="value">{{ o.active_agents }}</span></div>
+</div>
+
+<div class="grid cols-2 mt">
+  <div class="card">
+    <div class="spread"><h3>Tickets over time</h3><span class="chip">last 14 days</span></div>
+    <div class="chart-box"><canvas id="chart-time"></canvas></div>
+    <div class="row" style="gap:18px;margin-top:10px">
+      <span class="muted">— Created</span><span class="muted">— Resolved</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>By status</h3>
+    <div id="bars-status"></div>
+  </div>
+</div>
+
+<div class="grid cols-3 mt">
+  <div class="card"><h3>By priority</h3><div id="bars-priority"></div></div>
+  <div class="card"><h3>By category</h3><div id="bars-category"></div></div>
+  <div class="card">
+    <h3>Customers</h3>
+    <div class="stat"><span class="label">Total</span><span class="value">{{ o.total_users }}</span></div>
+    <div class="stat mt"><span class="label">New (7 days)</span><span class="value accent">{{ o.new_users_7d }}</span></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <h3>Agents workload</h3>
+  {% if data.agents %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Agent</th><th>Open tickets</th></tr></thead>
+        <tbody>
+        {% for a in data.agents %}<tr><td class="cell-strong">{{ a.name }}</td><td>{{ a.open }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}<div class="empty">No agents configured yet.</div>{% endif %}
+</div>
+
+<script id="page-data" type="application/json">{{ data | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  overview: function ({ lineChart, renderBars, pageData }) {
+    const data = pageData();
+    const canvas = document.getElementById("chart-time");
+    if (canvas) lineChart(canvas, data.over_time || []);
+    renderBars(document.getElementById("bars-status"),
+      Object.entries(data.overview.by_status || {}).map(([k, v]) => ({ label: k, value: v })));
+    renderBars(document.getElementById("bars-priority"),
+      Object.entries(data.overview.by_priority || {}).map(([k, v]) => ({ label: k, value: v })));
+    renderBars(document.getElementById("bars-category"),
+      (data.by_category || []).map(c => ({ label: c.name, value: c.count })));
+
+    document.addEventListener("sdb:event", function (e) {
+      if ((e.detail.type || "").startsWith("ticket")) refresh();
+    });
+    let timer = null;
+    function refresh() {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        try {
+          const o = await window.SDB.api("/api/overview");
+          const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+          set("s-total", o.total_tickets); set("s-open", o.open_tickets);
+          set("s-urgent", o.urgent_tickets); set("s-resolved", o.resolved_tickets);
+          set("s-overdue", o.overdue_tickets); set("s-followup", o.awaiting_followup);
+        } catch (err) { /* ignore */ }
+      }, 600);
+    }
+  }
+});
+</script>
+{% endblock %}

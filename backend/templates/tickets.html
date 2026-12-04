@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block page %}tickets{% endblock %}
+{% block title %}Tickets · {{ app_name }}{% endblock %}
+{% block heading %}Tickets{% endblock %}
+
+{% block content %}
+<div class="card">
+  <form method="get" action="/dashboard/tickets" class="filters">
+    <label class="field"><span>Search</span><input type="search" name="search" value="{{ filters.search }}" placeholder="ref or subject" /></label>
+    <label class="field"><span>Status</span>
+      <select name="status">
+        <option value="">All</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Priority</span>
+      <select name="priority">
+        <option value="">All</option>
+        {% for p in priorities %}<option value="{{ p }}" {% if filters.priority == p %}selected{% endif %}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="field"><span>Order</span>
+      <select name="order">
+        <option value="newest" {% if order == 'newest' %}selected{% endif %}>Newest</option>
+        <option value="oldest" {% if order == 'oldest' %}selected{% endif %}>Oldest</option>
+        <option value="priority" {% if order == 'priority' %}selected{% endif %}>Priority</option>
+      </select>
+    </label>
+    <button class="btn primary" type="submit">Filter</button>
+    <a class="btn ghost" href="/dashboard/tickets">Reset</a>
+  </form>
+</div>
+
+<div class="card mt">
+  <div class="spread"><h3>{{ total }} tickets</h3><span class="chip">page {{ page }} / {{ pages }}</span></div>
+  {% if tickets %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Ref</th><th>Subject</th><th>Customer</th><th>Status</th><th>Priority</th><th>Assigned</th><th>Updated</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for t in tickets %}
+        <tr>
+          <td class="cell-strong nowrap">{{ t.public_ref }}
+            {% if t.is_urgent %}<span class="badge urgent">urgent</span>{% endif %}
+          </td>
+          <td><a href="/dashboard/tickets/{{ t.id }}">{{ t.subject }}</a>{% if t.ai_summary %}<div class="cell-sub">{{ t.ai_summary }}</div>{% endif %}</td>
+          <td>{{ t.user.name if t.user }}<div class="cell-sub">{{ t.user.telegram_id if t.user }}</div></td>
+          <td><span class="badge status-{{ t.status }}">{{ t.status }}</span></td>
+          <td><span class="badge prio-{{ t.priority }}">{{ t.priority }}</span></td>
+          <td>{{ t.assigned_agent.name if t.assigned_agent else '—' }}</td>
+          <td class="cell-sub nowrap">{{ t.updated_at | ago }}</td>
+          <td class="right"><a class="btn sm" href="/dashboard/tickets/{{ t.id }}">Open</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<div class="empty">No tickets match these filters.</div>{% endif %}
+
+  {% if pages > 1 %}
+  <div class="pager">
+    {% set base = '/dashboard/tickets?search=' ~ filters.search ~ '&status=' ~ filters.status ~ '&priority=' ~ filters.priority ~ '&order=' ~ order %}
+    {% if page > 1 %}<a href="{{ base }}&page={{ page - 1 }}">‹ Prev</a>{% endif %}
+    <span class="current">{{ page }}</span>
+    {% if page < pages %}<a href="{{ base }}&page={{ page + 1 }}">Next ›</a>{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -53,34 +53,35 @@ backed by a single database so the bot and the dashboard never disagree.
 
 ```
 support-system/
-├─ bot/                     # aiogram 3 Telegram bot
-│  ├─ handlers/             #   command / callback / message routers
-│  ├─ keyboards/            #   reply & inline keyboards
-│  ├─ middlewares/          #   auth, rate-limit, i18n, DB session
-│  ├─ services/             #   bot-specific helpers
-│  ├─ filters/              #   custom filters (admin, agent)
-│  ├─ locales/              #   en / ar / ckb translations
-│  └─ main.py               #   bot entry point
-├─ backend/                 # FastAPI application
-│  ├─ api/                  #   app factory, dependencies
-│  ├─ routes/               #   REST + dashboard (+ WebSocket) routers
-│  ├─ schemas/              #   Pydantic models
-│  ├─ services/             #   tickets, users, agents, notifications, security …
-│  └─ main.py
-├─ dashboard/               # admin UI
-│  ├─ templates/            #   Jinja2 templates
-│  └─ static/{css,js,img}/  #   dark premium theme + charts
-├─ database/                # models, session, migrations, seed
+├─ run.py                        # single entry point (initdb/migrate/api/bot/all)
+├─ requirements.txt  alembic.ini  pytest.ini  .env.example
+├─ bot/                          # aiogram 3 Telegram bot
+│  ├─ handlers/                  #   start, support, urgent, tickets, admin routers
+│  ├─ keyboards.py               #   reply & inline keyboards (menu, CSAT, …)
+│  ├─ middlewares.py             #   DB session, user, anti-spam, support hours
+│  ├─ filters.py                 #   IsAdmin / IsAgent filters
+│  ├─ states.py                  #   FSM states
+│  ├─ i18n.py                    #   en / ar / ckb translations
+│  ├─ services.py                #   intake, alerts, notification delivery
+│  ├─ jobs.py                    #   SLA + follow-up maintenance jobs
+│  └─ main.py                    #   dispatcher assembly + entry point
+├─ backend/                      # FastAPI application
+│  ├─ main.py                    #   app factory (lifespan seeds the DB)
+│  ├─ deps.py                    #   DB session, dashboard auth, CSRF, RBAC
+│  ├─ routers/                   #   auth.py · pages.py · api.py · ws.py
+│  ├─ services/                  #   tickets, users, agents, notifications,
+│  │                             #   analytics, audit, security, rbac, settings …
+│  ├─ templates/                 #   Jinja2 dashboard templates (dark theme)
+│  ├─ static/{css,js}/           #   dashboard.css + dashboard.js (charts, WS)
+│  ├─ schemas.py  serializers.py  templating.py  websocket.py
+├─ database/                     # models, session, migrations, seed
 │  ├─ base.py  models.py  session.py  create_tables.py
-│  └─ migrations/           #   Alembic env + versions
-├─ ai/                      # classifier · assistant · knowledge_base
-├─ config/                  # settings (pydantic-settings)
-├─ tests/                   # pytest suite
-├─ logs/                    # rotating log files
-├─ .env.example
-├─ alembic.ini
-├─ requirements.txt
-├─ run.py                   # single entry point
+│  └─ migrations/                #   Alembic env + versions
+├─ ai/                           # classifier · assistant · knowledge_base ·
+│                                # provider (interchangeable LLM) · prompts
+├─ config/                       # settings (pydantic-settings) + logging
+├─ tests/                        # pytest suite (classifier, services, RBAC, API)
+├─ logs/                         # rotating log files
 └─ README.md
 ```
 
@@ -143,13 +144,17 @@ python run.py all       # both together
 DATABASE_URL=postgresql+asyncpg://support:password@localhost:5432/support
 ```
 
-Then create the schema with migrations instead of `initdb`:
+Then create the schema with the bundled initial migration instead of `initdb`:
 
 ```powershell
-alembic revision --autogenerate -m "init"
-alembic upgrade head
-python run.py initdb --no-create   # seed defaults only
+alembic upgrade head                # apply the initial schema
+python run.py initdb --no-create    # seed categories/settings + bootstrap admin
 ```
+
+The repository ships one generated revision
+(`database/migrations/versions/*_initial_schema.py`, 13 tables). After changing
+`database/models.py`, generate a new one with
+`alembic revision --autogenerate -m "your change"`.
 
 On first `initdb` a bootstrap **owner** administrator is created from
 `BOOTSTRAP_ADMIN_*` in `.env`. Change that password after the first login.
@@ -168,15 +173,50 @@ search are used — the platform stays fully functional.
 
 ---
 
-## 6. Build status
+## 6. Customer & admin features
+
+**Customer (Telegram):** Ask a Question (AI from the knowledge base, automatic
+escalation to a human), Urgent Support (immediate escalation to the private
+support group), My Tickets, FAQ, Contact Support, Check Ticket Status and
+Language Settings; text, photo, document, voice and video messages; automatic
+acknowledgement; CSAT rating after a ticket closes; English / Arabic / Sorani
+Kurdish.
+
+**Staff (Telegram):** `/admin /stats /tickets /urgent /assign /reply /close /
+reopen /ban /unban /broadcast /agents /help` — every command is permission
+checked (`IsAgent` / `IsAdmin`) and audit-logged. Urgent alerts include the
+customer id, username, name, message, time and urgency reason, with a
+**Take ownership** button.
+
+**Dashboard:** Overview · Ticket Management · Customer Management · Analytics ·
+Knowledge Base · Settings · Agents · Audit Log — dark theme, live via WebSocket,
+session auth + CSRF + RBAC.
+
+---
+
+## 7. Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest
+```
+
+The suite (23 tests) covers the rule-based classifier (multilingual urgency),
+the service layer (users, ticket lifecycle, duplicate detection, feedback, bans,
+bootstrap admin), the RBAC matrix, and the HTTP layer (auth redirects, login
+flow, CSRF-guarded API and every dashboard page). It runs against a throw-away
+SQLite database and needs no network access or bot token.
+
+---
+
+## 8. Build status
 
 - [x] **Phase 1** — scaffold, config, CLI, docs
 - [x] **Phase 2** — database models, async session, Alembic, seed
 - [x] **Phase 3** — AI service (classifier, assistant, knowledge base)
 - [x] **Phase 4** — core services layer
-- [ ] **Phase 5** — FastAPI backend + auth + REST + WebSocket
-- [ ] **Phase 6** — Telegram bot (handlers, keyboards, i18n, admin commands)
-- [ ] **Phase 7** — admin dashboard (templates, CSS, JS, charts)
-- [ ] **Phase 8** — wiring, background jobs (SLA, follow-ups, reminders)
-- [ ] **Phase 9** — tests
-- [ ] **Phase 10** — end-to-end verification
+- [x] **Phase 5** — FastAPI backend + auth + REST + WebSocket
+- [x] **Phase 6** — Telegram bot (handlers, keyboards, i18n, admin commands)
+- [x] **Phase 7** — admin dashboard (templates, CSS, JS, charts)
+- [x] **Phase 8** — wiring, background jobs (SLA, follow-ups, reminders)
+- [x] **Phase 9** — tests
+- [x] **Phase 10** — end-to-end verification + initial Alembic revision

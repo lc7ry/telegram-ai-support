@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block page %}ticket{% endblock %}
+{% block title %}{{ ticket.public_ref }} · {{ app_name }}{% endblock %}
+{% block heading %}Ticket {{ ticket.public_ref }}{% endblock %}
+{% block actions %}<a class="btn ghost" href="/dashboard/tickets">← Back to tickets</a>{% endblock %}
+
+{% block content %}
+<div class="grid cols-2">
+  <!-- ─────────────────────────── conversation ─────────────────────────── -->
+  <div class="card">
+    <div class="spread">
+      <h3>Conversation</h3>
+      <span class="chip" id="t-status-chip">
+        <span class="badge status-{{ ticket.status }}" id="t-status">{{ ticket.status }}</span>
+      </span>
+    </div>
+    <div class="conversation" id="conversation">
+      {% for m in messages %}
+      <div class="msg {{ m.direction.value }}{% if m.sender_type.value == 'ai' %} ai{% endif %}" data-id="{{ m.id }}">
+        <div class="meta">
+          <strong>{{ m.sender_type.value }}</strong>
+          <span>{{ m.created_at | dt }}</span>
+          {% if m.ai_confidence is not none %}<span class="chip">AI {{ '%.0f' % (m.ai_confidence * 100) }}%</span>{% endif %}
+        </div>
+        <div class="body">{{ m.content }}{% if m.content_type.value != 'text' %} [{{ m.content_type.value }}]{% endif %}</div>
+      </div>
+      {% else %}
+      <div class="empty">No messages yet.</div>
+      {% endfor %}
+    </div>
+
+    <div class="stack mt">
+      <textarea id="reply-content" placeholder="Type your reply to the customer…"></textarea>
+      <div class="row wrap">
+        <button class="btn primary" id="btn-send">Send reply</button>
+        <label class="inline"><input type="checkbox" id="reply-internal" /> Internal note (not sent to customer)</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─────────────────────────── details / actions ─────────────────────────── -->
+  <div class="stack">
+    <div class="card">
+      <h3>Details</h3>
+      <div class="stack">
+        <div><span class="muted">Subject</span><div class="cell-strong">{{ ticket.subject }}</div></div>
+        <div><span class="muted">Customer</span>
+          <div class="cell-strong">{{ ticket.user.name if ticket.user }}</div>
+          <div class="cell-sub">telegram: {{ ticket.user.telegram_id if ticket.user }}</div>
+        </div>
+        <div class="row wrap" style="gap:8px">
+          <span class="badge prio-{{ ticket.priority }}">{{ ticket.priority }}</span>
+          {% if ticket.is_urgent %}<span class="badge urgent">urgent</span>{% endif %}
+          {% if ticket.is_escalated %}<span class="badge warn">escalated</span>{% endif %}
+        </div>
+        <div><span class="muted">Category</span><div>{{ ticket.category.name if ticket.category else '—' }}</div></div>
+        <div><span class="muted">Assigned agent</span><div id="t-agent">{{ ticket.assigned_agent.name if ticket.assigned_agent else '—' }}</div></div>
+        <div><span class="muted">AI summary</span><div>{{ ticket.ai_summary or '—' }}</div></div>
+        <div><span class="muted">Urgency reason</span><div>{{ ticket.urgency_reason or '—' }}</div></div>
+        <div class="grid cols-2" style="gap:10px">
+          <div><span class="muted">Created</span><div class="cell-sub">{{ ticket.created_at | dt }}</div></div>
+          <div><span class="muted">SLA due</span><div class="cell-sub">{{ ticket.sla_due_at | dt }}</div></div>
+          <div><span class="muted">First response</span><div class="cell-sub">{{ ticket.first_response_at | dt }}</div></div>
+          <div><span class="muted">Updated</span><div class="cell-sub">{{ ticket.updated_at | ago }}</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Actions</h3>
+      <div class="stack">
+        <label class="field"><span>Change status</span>
+          <select id="action-status">
+            {% for s in statuses %}<option value="{{ s }}" {% if s == ticket.status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="btn" id="btn-status">Update status</button>
+
+        <label class="field"><span>Assign to agent</span>
+          <select id="action-agent">
+            <option value="">— unassigned —</option>
+            {% for a in agents %}<option value="{{ a.id }}" {% if ticket.assigned_agent and ticket.assigned_agent.id == a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <button class="btn" id="btn-assign">Assign</button>
+
+        <label class="field"><span>Escalate reason</span>
+          <input type="text" id="escalate-reason" placeholder="why is this urgent?" />
+        </label>
+        <button class="btn danger" id="btn-escalate">Escalate to critical</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="page-data" type="application/json">{{ {"ticket": ticket, "agents": agents} | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.SDB_PAGES = Object.assign(window.SDB_PAGES || {}, {
+  ticket: function ({ api, toast }) {
+    const TID = {{ ticket.id }};
+    const conv = document.getElementById("conversation");
+    const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+
+    function appendMessage(m) {
+      if (!conv || !m) return;
+      const div = document.createElement("div");
+      div.className = "msg " + (m.direction || "outbound") + (m.sender_type === "ai" ? " ai" : "");
+      div.innerHTML =
+        '<div class="meta"><strong>' + esc(m.sender_type) + '</strong><span>' +
+        esc((m.created_at || "").replace("T", " ").slice(0, 16)) + '</span></div>' +
+        '<div class="body">' + esc(m.content) + '</div>';
+      conv.appendChild(div);
+      conv.scrollTop = conv.scrollHeight;
+    }
+
+    const sendBtn = document.getElementById("btn-send");
+    if (sendBtn) sendBtn.addEventListener("click", async () => {
+      const box = document.getElementById("reply-content");
+      const content = (box.value || "").trim();
+      if (!content) return;
+      const internal = document.getElementById("reply-internal").checked;
+      sendBtn.disabled = true;
+      try {
+        const res = await api("/api/tickets/" + TID + "/reply", { method: "POST", body: { content, internal } });
+        appendMessage(res.message);
+        box.value = "";
+        const chip = document.getElementById("t-status");
+        if (chip && res.status) { chip.className = "badge status-" + res.status; chip.textContent = res.status; }
+        toast(internal ? "Internal note added" : "Reply sent");
+      } catch (e) { toast(e.message || "Failed to send", "error"); }
+      finally { sendBtn.disabled = false; }
+    });
+
+    const statusBtn = document.getElementById("btn-status");
+    if (statusBtn) statusBtn.addEventListener("click", async () => {
+      const status = document.getElementById("action-status").value;
+      try {
+        await api("/api/tickets/" + TID + "/status", { method: "POST", body: { status } });
+        const chip = document.getElementById("t-status");
+        chip.className = "badge status-" + status; chip.textContent = status;
+        toast("Status updated to " + status);
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    const assignBtn = document.getElementById("btn-assign");
+    if (assignBtn) assignBtn.addEventListener("click", async () => {
+      const raw = document.getElementById("action-agent").value;
+      const agent_id = raw ? parseInt(raw, 10) : null;
+      try {
+        await api("/api/tickets/" + TID + "/assign", { method: "POST", body: { agent_id } });
+        const label = document.getElementById("t-agent");
+        const data = window.SDB.pageData();
+        const found = (data.agents || []).find(a => a.id === agent_id);
+        label.textContent = found ? found.name : "—";
+        toast(agent_id ? "Assigned" : "Unassigned");
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    const escBtn = document.getElementById("btn-escalate");
+    if (escBtn) escBtn.addEventListener("click", async () => {
+      const reason = document.getElementById("escalate-reason").value || "manual escalation";
+      try {
+        await api("/api/tickets/" + TID + "/escalate", { method: "POST", body: { reason, to_critical: true } });
+        toast("Ticket escalated");
+      } catch (e) { toast(e.message || "Failed", "error"); }
+    });
+
+    document.addEventListener("sdb:event", (e) => {
+      const d = e.detail || {};
+      if (d.type === "ticket.message" && d.payload && d.payload.ticket_id === TID) {
+        appendMessage(d.payload.message);
+      }
+    });
+    if (conv) conv.scrollTop = conv.scrollHeight;
+  }
+});
+</script>
+{% endblock %}
