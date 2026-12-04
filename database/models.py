@@ -122,7 +122,7 @@ class User(Base, TimestampMixin):
     username: Mapped[Optional[str]] = mapped_column(String(64))
     first_name: Mapped[Optional[str]] = mapped_column(String(128))
     last_name: Mapped[Optional[str]] = mapped_column(String(128))
-    language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
+    language: Mapped[str] = mapped_column(String(8), default="ckb", server_default="ckb")
     phone: Mapped[Optional[str]] = mapped_column(String(32))
 
     is_banned: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
