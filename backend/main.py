@@ -12,14 +12,15 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from backend.routers import api, auth, pages, ws
 from config.logging_setup import configure_logging
 from config.settings import settings
 from database.create_tables import init_database
-from database.session import dispose_engine
+from database.session import dispose_engine, engine
 
 configure_logging()
 logger = logging.getLogger("support.api")
@@ -50,6 +51,17 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
+
+    @app.get("/healthz", include_in_schema=False)
+    async def healthz() -> dict[str, str]:
+        """Health check for hosting platforms; also verifies database connectivity."""
+        try:
+            async with engine.connect() as connection:
+                await connection.execute(text("SELECT 1"))
+        except Exception as exc:  # noqa: BLE001 - health checks should return 503
+            logger.warning("health check database probe failed: %s", exc)
+            raise HTTPException(status_code=503, detail="database unavailable") from exc
+        return {"status": "ok"}
 
     if STATIC_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
