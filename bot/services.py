@@ -408,6 +408,11 @@ async def deliver_notifications(bot: Bot, *, limit: int = 50) -> int:
             session, channel=NotificationChannel.TELEGRAM, limit=limit
         )
         for note in pending:
+            # Automatic customer follow-up reminders are disabled.
+            # Mark old queued reminders as handled without sending them.
+            if note.type == NotificationType.FOLLOW_UP:
+                await notifications_service.mark_sent(session, note)
+                continue
             if note.user_id is None:
                 await notifications_service.mark_sent(session, note, error="no recipient")
                 continue
