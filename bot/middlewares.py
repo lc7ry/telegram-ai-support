@@ -8,7 +8,7 @@ from aiogram.types import CallbackQuery, Message, TelegramObject
 
 from backend.services import settings_service, users as users_service
 from backend.services.ratelimit import check_incoming
-from bot.i18n import normalize_lang, t
+from bot.i18n import DEFAULT_LANGUAGE, normalize_lang, t
 from config.settings import settings
 from database.session import session_scope
 
@@ -43,12 +43,12 @@ class UserMiddleware(BaseMiddleware):
             username=tg.username,
             first_name=tg.first_name,
             last_name=tg.last_name,
-            language=normalize_lang(tg.language_code),
+            language=DEFAULT_LANGUAGE,
         )
         if created:
-            user.language = normalize_lang(tg.language_code)
+            user.language = DEFAULT_LANGUAGE
         else:
-            user.language = normalize_lang(user.language)
+            user.language = DEFAULT_LANGUAGE if not user.language or user.language == "en" else normalize_lang(user.language)
 
         data["user"] = user
         data["lang"] = user.language
@@ -84,7 +84,7 @@ class AntiSpamMiddleware(BaseMiddleware):
 
         result = await check_incoming(tg.id, text)
         if not result:
-            lang = data.get("lang", "en")
+            lang = data.get("lang", DEFAULT_LANGUAGE)
             try:
                 if result.reason == "rate_limited":
                     await event.answer(t("rate_limited", lang, seconds=max(1, result.retry_after)))
