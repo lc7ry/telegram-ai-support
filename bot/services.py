@@ -240,6 +240,25 @@ async def get_thread_ticket(
     )
 
 
+async def post_ticket_audit(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    text: str,
+) -> None:
+    """Post an audit line in the parent support group, never inside the ticket topic."""
+    thread = await get_ticket_thread(session, ticket.id)
+    target = thread.chat_id if thread is not None else (
+        settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+    )
+    if not target:
+        return
+    try:
+        await bot.send_message(chat_id=target, text=text)
+    except Exception:
+        logger.exception("Could not post audit entry for ticket %s to group %s", ticket.public_ref, target)
+
+
 async def post_ticket_to_group(
     bot: Bot,
     session: AsyncSession,
@@ -253,9 +272,10 @@ async def post_ticket_to_group(
         logger.warning("Ticket %s has no configured support group.", ticket.public_ref)
         return
     existing = await get_ticket_thread(session, ticket.id)
+    customer_label = f"@{user.username}" if user.username else user.display_name
     text = (
         f"🎫 <b>{escape(ticket.public_ref)}</b> — {escape(ticket.subject)}\n"
-        f"کڕیار: {escape(user.display_name)}\n"
+        f"کڕیار: {escape(customer_label)}\n"
         f"پێشینە: {escape(ticket.priority.value)}\n\n"
         f"{escape((initial_message or ticket.subject)[:2500])}"
     )
@@ -283,6 +303,10 @@ async def post_ticket_to_group(
             reply_markup=keyboard, parse_mode="HTML"
         )
         logger.info("Created Telegram topic %s for ticket %s", topic.message_thread_id, ticket.public_ref)
+        await post_ticket_audit(
+            bot, session, ticket,
+            f"🆕 تیکێتی نوێ: {ticket.public_ref} | کڕیار: {customer_label} | بابەت: {ticket.subject}",
+        )
     except Exception:
         logger.exception("Could not create Telegram forum topic for %s; sending a normal group alert.", ticket.public_ref)
         try:
