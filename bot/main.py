@@ -76,6 +76,9 @@ async def run_bot() -> None:
             "BOT_TOKEN is not set. Add it to your .env file before starting the bot."
         )
 
+    # Additive create_all ensures new bot-owned tables exist on existing databases.
+    from database.create_tables import create_schema
+    await create_schema()
     await _warm_settings()
 
     bot = Bot(settings.bot_token)
