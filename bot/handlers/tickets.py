@@ -248,7 +248,7 @@ async def on_media(
             file_id=file_id,
         )
         await bot_services.notify_admins_new_ticket(session, ticket, user)
-        target_group = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+        target_group = (settings.urgent_group_id or settings.support_group_id) if ticket.is_urgent else settings.support_group_id
         await bot_services.post_ticket_to_group(
             bot, session, ticket, user, target_group, label
         )
