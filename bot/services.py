@@ -6,6 +6,7 @@ commits — the caller's ``session_scope`` (opened by the DB middleware) does.
 from __future__ import annotations
 
 import logging
+from html import escape
 from typing import Optional
 
 from aiogram import Bot
@@ -253,10 +254,10 @@ async def post_ticket_to_group(
         return
     existing = await get_ticket_thread(session, ticket.id)
     text = (
-        f"🎫 <b>{ticket.public_ref}</b> — {ticket.subject}\n"
-        f"Customer: {user.display_name} (<code>{user.telegram_id}</code>)\n"
-        f"Priority: {ticket.priority.value}\n\n"
-        f"{(initial_message or ticket.subject)[:2500]}"
+        f"🎫 <b>{escape(ticket.public_ref)}</b> — {escape(ticket.subject)}\n"
+        f"Customer: {escape(user.display_name)} (<code>{user.telegram_id}</code>)\n"
+        f"Priority: {escape(ticket.priority.value)}\n\n"
+        f"{escape((initial_message or ticket.subject)[:2500])}"
     )
     keyboard = urgent_forward_keyboard(ticket.id, "en")
     if existing is not None:
@@ -315,6 +316,10 @@ async def forward_customer_message(
         content_type=content_type, file_id=file_id, user_id=user.id,
         telegram_message_id=source_message.message_id,
     )
+    if ticket.status == TicketStatus.WAITING_CUSTOMER:
+        await tickets_service.change_status(
+            session, ticket, TicketStatus.ASSIGNED, note="Customer replied in live conversation"
+        )
     await bot.copy_message(
         chat_id=thread.chat_id,
         from_chat_id=source_message.chat.id,
