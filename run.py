@@ -110,9 +110,21 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _log_startup(args: argparse.Namespace) -> None:
+    """Log what is actually running — makes a stale deploy obvious in host logs."""
+    try:
+        from config.settings import settings
+
+        driver = settings.database_url.split("://", 1)[0]
+        print(f"[startup] command={args.command} db_driver={driver} app_env={settings.app_env}")
+    except Exception:  # pragma: no cover - never block startup
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    _log_startup(args)
     try:
         args.func(args)
     except ModuleNotFoundError as exc:

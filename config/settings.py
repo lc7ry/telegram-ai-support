@@ -24,7 +24,7 @@ def _split_csv(value: Any) -> List[str]:
     return [part.strip() for part in text.replace(";", ",").split(",") if part.strip()]
 
 
-def _async_database_url(value: Any) -> str:
+def to_async_database_url(value: Any) -> str:
     """Force any DB URL onto the app's *async* driver.
 
     Hosting panels hand out URLs like ``mysql://…``, ``mariadb://…`` or
@@ -157,7 +157,7 @@ class Settings(BaseSettings):
     @field_validator("database_url", mode="before")
     @classmethod
     def _force_async_driver(cls, value: Any) -> str:
-        return _async_database_url(value)
+        return to_async_database_url(value)
 
     @field_validator("sync_database_url", "ai_base_url", "ai_api_key", "bot_token", mode="before")
     @classmethod
