@@ -220,9 +220,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "کارمەندێک تیکێتی {ref}ی وەرگرت و ئێستا یارمەتیت دەدات.",
     },
     "urgent_forward": {
-        "en": "🚨 URGENT TICKET\nRef: {ref}\nCustomer: {name} (id {tg})\nLanguage: {lang}\nPriority: {priority}\nReason: {reason}\n\nMessage:\n{message}",
-        "ar": "🚨 تذكرة عاجلة\nالرقم: {ref}\nالعميل: {name} (المعرف {tg})\nاللغة: {lang}\nالأولوية: {priority}\nالسبب: {reason}\n\nالرسالة:\n{message}",
-        "ckb": "🚨 تیکێتی بەپەلە\nژمارە: {ref}\nکڕیار: {name} (ئایدی {tg})\nزمان: {lang}\nپێشینە: {priority}\nهۆکار: {reason}\n\nنامە:\n{message}",
+        "en": "🚨 URGENT TICKET\nRef: {ref}\nCustomer: {name} (id {tg})\nLanguage: {user_language}\nPriority: {priority}\nReason: {reason}\n\nMessage:\n{message}",
+        "ar": "🚨 تذكرة عاجلة\nالرقم: {ref}\nالعميل: {name} (المعرف {tg})\nاللغة: {user_language}\nالأولوية: {priority}\nالسبب: {reason}\n\nالرسالة:\n{message}",
+        "ckb": "🚨 تیکێتی بەپەلە\nژمارە: {ref}\nکڕیار: {name} (ئایدی {tg})\nزمان: {user_language}\nپێشینە: {priority}\nهۆکار: {reason}\n\nنامە:\n{message}",
     },
     "status_open": {"en": "open", "ar": "مفتوحة", "ckb": "کراوە"},
     "status_pending": {"en": "pending", "ar": "معلّقة", "ckb": "چاوەڕوان"},
