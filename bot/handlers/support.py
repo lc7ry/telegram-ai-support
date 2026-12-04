@@ -8,6 +8,7 @@ from aiogram.types import Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot import services as bot_services
+from backend.services import tickets as bot_services_ticket_service
 from bot.i18n import t, variants
 from bot.keyboards import cancel_menu, main_menu
 from bot.states import AskQuestion
@@ -43,6 +44,15 @@ async def ask_process(
         await message.answer(t("ask_prompt", lang))
         return
     await state.clear()
+
+    active = await bot_services_ticket_service.get_user_tickets(
+        session, user.id, active_only=True, limit=1
+    )
+    if active:
+        await bot_services.forward_customer_message(
+            bot, session, active[0], user, message, content=text
+        )
+        return
 
     await bot_services.handle_question(
         bot, message, session, user, lang, text, within_hours=within_hours
