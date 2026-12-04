@@ -11,7 +11,7 @@ from typing import Optional
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -442,12 +442,66 @@ async def on_take_ownership(
         extra={"agent_id": agent.id},
     )
     await callback.answer(t("owner_taken", "en", agent=agent.name))
+    close_keyboard = InlineKeyboardMarkup(
+        inline_keyboard=[[
+            InlineKeyboardButton(text="✅ Close ticket", callback_data=f"close_ticket:{ticket.id}")
+        ]]
+    )
     try:
         if callback.message is not None:
-            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.message.edit_reply_markup(reply_markup=close_keyboard)
+            await callback.message.answer(
+                f"🛠 Ticket {ticket.public_ref} is now assigned to {agent.name}.\n"
+                f"Reply to the customer with: /reply {ticket.public_ref} Your message\n"
+                f"When the issue is fixed, press **Close ticket** or use /close {ticket.public_ref}.",
+                parse_mode="Markdown",
+            )
     except Exception:  # noqa: BLE001
         pass
     await bot_services.alert_group(bot, f"🙋 {agent.name} took ownership of {ticket.public_ref}")
+
+
+@router.callback_query(F.data.startswith("close_ticket:"))
+async def on_close_ticket_button(
+    callback: CallbackQuery, session: AsyncSession
+) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer()
+        return
+
+    tg = callback.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        await callback.answer("Only registered support staff can close tickets.", show_alert=True)
+        return
+
+    ticket = await tickets_service.get_ticket(session, ticket_id)
+    if ticket is None:
+        await callback.answer("Ticket not found", show_alert=True)
+        return
+    if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
+        await callback.answer("This ticket is already closed.", show_alert=True)
+        return
+
+    await tickets_service.close_ticket(
+        session, ticket, note=f"Closed from Telegram by {tg.id}"
+    )
+    await audit_service.log_action(
+        session,
+        action="ticket.close",
+        actor_type="agent",
+        actor_id=tg.id,
+        entity_type="ticket",
+        entity_id=ticket.id,
+    )
+    await callback.answer("Ticket closed successfully.")
+    try:
+        if callback.message is not None:
+            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.message.answer(f"🔒 {ticket.public_ref} has been closed by {tg.full_name}.")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 __all__ = ["router"]
