@@ -1,0 +1,45 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Telegram AI Customer Support System — Python dependencies
+# Python 3.12+
+# ─────────────────────────────────────────────────────────────────────────────
+
+# --- Telegram bot ---
+aiogram==3.13.1
+
+# --- Web backend / admin dashboard ---
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+jinja2==3.1.4
+python-multipart==0.0.9
+itsdangerous==2.2.0
+
+# --- Database ---
+SQLAlchemy==2.0.35
+alembic==1.13.3
+greenlet==3.1.1
+asyncpg==0.30.0          # PostgreSQL (production)
+aiosqlite==0.20.0        # SQLite (local development)
+
+# --- Config / validation ---
+pydantic==2.9.2
+pydantic-settings==2.5.2
+python-dotenv==1.0.1
+
+# --- Auth / security ---
+bcrypt==4.2.1
+
+# --- HTTP client (LLM + Telegram file download) ---
+httpx==0.27.2
+
+# --- Scheduling (SLA checks, follow-ups, reminders) ---
+APScheduler==3.10.4
+
+# --- Timezones (zoneinfo database, required on Windows) ---
+tzdata==2024.1
+
+# --- Logging ---
+structlog==24.4.0
+
+# --- Tests ---
+pytest==8.3.3
+pytest-asyncio==0.24.0
