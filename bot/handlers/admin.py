@@ -393,7 +393,7 @@ async def cmd_agents(message: Message, session: AsyncSession) -> None:
 
 
 # ───────────────────────────────────────────────────────── take ownership
-@router.callback_query(F.data.startswith("own:"), IsAgent())
+@router.callback_query(F.data.startswith("own:"))
 async def on_take_ownership(
     callback: CallbackQuery, session: AsyncSession, bot: Bot
 ) -> None:
@@ -409,12 +409,16 @@ async def on_take_ownership(
         return
 
     tg = callback.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        await callback.answer("You are not registered as support staff. Ask an admin to add your Telegram ID to AGENT_IDS.", show_alert=True)
+        return
+
     name = tg.full_name or (f"@{tg.username}" if tg.username else str(tg.id))
     agent = await agents_service.get_or_create_agent(
         session, tg.id, name, username=tg.username
     )
     await tickets_service.assign_ticket(
-        session, ticket, agent_id=agent.id, note="Taken via urgent alert"
+        session, ticket, agent_id=agent.id, note="Taken via Telegram support group"
     )
 
     user = await users_service.get_user(session, ticket.user_id)
