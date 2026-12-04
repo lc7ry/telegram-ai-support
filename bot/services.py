@@ -5,6 +5,7 @@ commits — the caller's ``session_scope`` (opened by the DB middleware) does.
 """
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from aiogram import Bot
@@ -39,6 +40,9 @@ _PRIORITY_MAP = {
     "normal": TicketPriority.NORMAL,
     "low": TicketPriority.LOW,
 }
+
+logger = logging.getLogger(__name__)
+
 
 ACTIVE_STATUSES = {
     TicketStatus.OPEN,
@@ -218,14 +222,19 @@ async def handle_question(
 
 
 # ───────────────────────────────────────────────────────────── staff alerts
-async def alert_group(bot: Bot, text: str, *, reply_markup=None) -> None:
-    """Best-effort message to the private support group."""
-    if not settings.support_group_id:
+async def alert_group(
+    bot: Bot, text: str, *, reply_markup=None, group_id: Optional[int] = None
+) -> None:
+    """Send a staff alert to the selected group and log delivery failures."""
+    target_group_id = group_id or settings.support_group_id
+    if not target_group_id:
+        logger.warning("Support alert not sent: no group ID is configured.")
         return
     try:
-        await bot.send_message(settings.support_group_id, text, reply_markup=reply_markup)
-    except Exception:  # noqa: BLE001 - group may be unset/misconfigured
-        pass
+        await bot.send_message(target_group_id, text, reply_markup=reply_markup)
+        logger.info("Support alert delivered to group %s", target_group_id)
+    except Exception:  # noqa: BLE001 - keep bot processing other updates
+        logger.exception("Could not deliver support alert to group %s", target_group_id)
 
 
 async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
@@ -240,7 +249,7 @@ async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, m
         reason=reason or "customer-marked urgent",
         message=message_text,
     )
-    await alert_group(bot, text, reply_markup=urgent_forward_keyboard(ticket.id, "en"))
+    await alert_group(\n        bot,\n        text,\n        reply_markup=urgent_forward_keyboard(ticket.id, "en"),\n        group_id=settings.urgent_group_id or settings.support_group_id,\n    )
 
 
 async def notify_admins_new_ticket(session: AsyncSession, ticket: Ticket, user: User) -> None:
