@@ -456,11 +456,14 @@ async def on_take_ownership(
     try:
         if callback.message is not None:
             await callback.message.edit_reply_markup(reply_markup=close_keyboard)
-            await callback.message.answer(
-                f"🛠 Ticket {ticket.public_ref} is now assigned to {agent.name}.\n"
-                f"Reply to the customer with: /reply {ticket.public_ref} Your message\n"
-                f"When the issue is fixed, press **Close ticket** or use /close {ticket.public_ref}.",
-                parse_mode="Markdown",
+            await bot.send_message(
+                chat_id=callback.message.chat.id,
+                message_thread_id=callback.message.message_thread_id,
+                text=(
+                    f"🛠 Ticket {ticket.public_ref} is now assigned to {agent.name}.\n"
+                    "You can reply to the customer by simply typing in this topic. "
+                    "Use the button below to close or reopen the ticket."
+                ),
             )
     except Exception:  # noqa: BLE001
         pass
