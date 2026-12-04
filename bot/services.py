@@ -10,6 +10,7 @@ from typing import Optional
 
 from aiogram import Bot
 from aiogram.types import Message
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.assistant import answer_question
@@ -31,6 +32,7 @@ from database.models import (
     TicketPriority,
     TicketStatus,
     User,
+    TicketTelegramThread,
 )
 from database.session import session_scope
 
@@ -211,18 +213,115 @@ async def handle_question(
         classification=classification,
     )
     await notify_admins_new_ticket(session, ticket, user)
-    await alert_group(
-        bot,
-        f"🎫 New general support ticket {ticket.public_ref} — {user.display_name}: {ticket.subject}\n"
-        f"To reply after taking ownership, send: /reply {ticket.public_ref} Your message",
-        reply_markup=urgent_forward_keyboard(ticket.id, "en"),
-        group_id=settings.support_group_id,
-    )
+    await post_ticket_to_group(bot, session, ticket, user, settings.support_group_id, text)
     await message.answer(
         t("ask_escalated", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
     )
     if not within_hours:
         await message.answer(t("outside_hours", lang))
+
+
+# ───────────────────────────────────────────────────────────── live Telegram conversations
+async def get_ticket_thread(session: AsyncSession, ticket_id: int) -> Optional[TicketTelegramThread]:
+    return await session.scalar(
+        select(TicketTelegramThread).where(TicketTelegramThread.ticket_id == ticket_id)
+    )
+
+
+async def get_thread_ticket(
+    session: AsyncSession, chat_id: int, message_thread_id: int
+) -> Optional[TicketTelegramThread]:
+    return await session.scalar(
+        select(TicketTelegramThread).where(
+            TicketTelegramThread.chat_id == chat_id,
+            TicketTelegramThread.message_thread_id == message_thread_id,
+        )
+    )
+
+
+async def post_ticket_to_group(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    user: User,
+    group_id: int,
+    initial_message: str = "",
+) -> None:
+    """Create a dedicated forum topic for a ticket and post its ownership controls."""
+    if not group_id:
+        logger.warning("Ticket %s has no configured support group.", ticket.public_ref)
+        return
+    existing = await get_ticket_thread(session, ticket.id)
+    text = (
+        f"🎫 <b>{ticket.public_ref}</b> — {ticket.subject}\n"
+        f"Customer: {user.display_name} (<code>{user.telegram_id}</code>)\n"
+        f"Priority: {ticket.priority.value}\n\n"
+        f"{(initial_message or ticket.subject)[:2500]}"
+    )
+    keyboard = urgent_forward_keyboard(ticket.id, "en")
+    if existing is not None:
+        await bot.send_message(
+            group_id, text, message_thread_id=existing.message_thread_id,
+            reply_markup=keyboard, parse_mode="HTML"
+        )
+        return
+    try:
+        topic = await bot.create_forum_topic(
+            chat_id=group_id,
+            name=f"{'🚨' if ticket.is_urgent else '🎫'} {ticket.public_ref} · {ticket.subject[:45]}",
+        )
+        thread = TicketTelegramThread(
+            ticket_id=ticket.id,
+            chat_id=group_id,
+            message_thread_id=topic.message_thread_id,
+        )
+        session.add(thread)
+        await session.flush()
+        await bot.send_message(
+            group_id, text, message_thread_id=topic.message_thread_id,
+            reply_markup=keyboard, parse_mode="HTML"
+        )
+        logger.info("Created Telegram topic %s for ticket %s", topic.message_thread_id, ticket.public_ref)
+    except Exception:
+        logger.exception("Could not create Telegram forum topic for %s; sending a normal group alert.", ticket.public_ref)
+        try:
+            await bot.send_message(group_id, text, reply_markup=keyboard, parse_mode="HTML")
+        except Exception:
+            logger.exception("Could not send fallback ticket alert for %s", ticket.public_ref)
+
+
+async def forward_customer_message(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    user: User,
+    source_message: Message,
+    *,
+    content: str,
+    content_type: ContentType = ContentType.TEXT,
+    file_id: Optional[str] = None,
+) -> bool:
+    """Store a customer follow-up and copy it into the ticket's staff topic."""
+    thread = await get_ticket_thread(session, ticket.id)
+    if thread is None:
+        group_id = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+        await post_ticket_to_group(bot, session, ticket, user, group_id, content)
+        thread = await get_ticket_thread(session, ticket.id)
+    if thread is None:
+        return False
+    await tickets_service.add_message(
+        session, ticket, direction=MessageDirection.INBOUND,
+        sender_type=SenderType.CUSTOMER, content=content,
+        content_type=content_type, file_id=file_id, user_id=user.id,
+        telegram_message_id=source_message.message_id,
+    )
+    await bot.copy_message(
+        chat_id=thread.chat_id,
+        from_chat_id=source_message.chat.id,
+        message_id=source_message.message_id,
+        message_thread_id=thread.message_thread_id,
+    )
+    return True
 
 
 # ───────────────────────────────────────────────────────────── staff alerts
@@ -241,7 +340,7 @@ async def alert_group(
         logger.exception("Could not deliver support alert to group %s", target_group_id)
 
 
-async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
+async def forward_urgent(bot: Bot, session: AsyncSession, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
     text = t(
         "urgent_forward",
         "en",
@@ -253,11 +352,8 @@ async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, m
         reason=reason or "customer-marked urgent",
         message=message_text,
     )
-    await alert_group(
-        bot,
-        text,
-        reply_markup=urgent_forward_keyboard(ticket.id, "en"),
-        group_id=settings.urgent_group_id or settings.support_group_id,
+    await post_ticket_to_group(
+        bot, session, ticket, user, settings.urgent_group_id or settings.support_group_id, message_text
     )
 
 
@@ -317,6 +413,10 @@ __all__ = [
     "add_customer_followup",
     "short_subject",
     "handle_question",
+    "get_ticket_thread",
+    "get_thread_ticket",
+    "post_ticket_to_group",
+    "forward_customer_message",
     "alert_group",
     "forward_urgent",
     "notify_admins_new_ticket",
