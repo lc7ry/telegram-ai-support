@@ -340,7 +340,7 @@ async def assign_endpoint(
         note=payload.note,
     )
     customer = await users.get_user(session, ticket.user_id)
-    if customer is not None and not customer.is_blocked_bot:
+    if (payload.agent_id is not None or payload.admin_id is not None) and customer is not None and not customer.is_blocked_bot:
         customer_lang = normalize_lang(customer.language)
         await notifications.notify_customer(
             session,
