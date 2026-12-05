@@ -16,4 +16,8 @@ class CheckStatus(StatesGroup):
     waiting = State()
 
 
-__all__ = ["AskQuestion", "UrgentSupport", "CheckStatus"]
+class CustomerFeedbackState(StatesGroup):
+    waiting_comment = State()
+
+
+__all__ = ["AskQuestion", "UrgentSupport", "CheckStatus", "CustomerFeedbackState"]
