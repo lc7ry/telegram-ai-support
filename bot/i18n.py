@@ -27,6 +27,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "پێڕستی سەرەکی — یەکێک لە بژاردەکان هەڵبژێرە.",
     },
     "audit_message_received": {"en": "Thanks. Your message has been recorded for administrator review.", "ar": "شكراً. تم تسجيل رسالتك لمراجعة المسؤولين.", "ckb": "سوپاس. نامەکەت بۆ پێداچوونەوەی ئەدمین تۆمار کرا."},
+    "btn_audit": {"en": "🧾 Audit Log", "ar": "🧾 سجل التدقيق", "ckb": "🧾 تۆماری چاودێری"},
+    "btn_closed_tickets": {"en": "📁 Closed Tickets", "ar": "📁 التذاكر المغلقة", "ckb": "📁 تیکێتە داخراوەکان"},
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
     "btn_faq": {"en": "📖 FAQ", "ar": "📖 الأسئلة الشائعة", "ckb": "📖 پرسیارە باوەکان"},
