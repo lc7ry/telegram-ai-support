@@ -99,9 +99,9 @@ async def cmd_audit(message: Message, session: AsyncSession) -> None:
         actor = extra.get("username") or extra.get("display_name") or entry.actor_id or entry.actor_type
         body = str(extra.get("content") or extra.get("reason") or "—")
         await message.answer(
-            f"🧾 تۆماری #{entry.id}\\nکات: {stamp}\\nکردار: {entry.action}\\nکڕیار: {actor}\\n"
-            f"ئایدی تێلەگرام: {extra.get('telegram_user_id', entry.actor_id)}\\n"
-            f"جۆر: {extra.get('content_type', '—')}\\n\\n{body}"[:3900]
+            f"🧾 تۆماری #{entry.id}\nکات: {stamp}\nکردار: {entry.action}\nکڕیار: {actor}\n"
+            f"ئایدی تێلەگرام: {extra.get('telegram_user_id', entry.actor_id)}\n"
+            f"جۆر: {extra.get('content_type', '—')}\n\n{body}"[:3900]
         )
         return
     rows = await audit_service.recent_logs(session, limit=20)
@@ -113,7 +113,7 @@ async def cmd_audit(message: Message, session: AsyncSession) -> None:
         extra = row.extra if isinstance(row.extra, dict) else {}
         stamp = row.created_at.strftime("%Y-%m-%d %H:%M") if row.created_at else "—"
         actor = str(extra.get("username") or extra.get("display_name") or row.actor_id or row.actor_type)
-        content = str(extra.get("content") or extra.get("reason") or "").replace("\\n", " ")[:220]
+        content = str(extra.get("content") or extra.get("reason") or "").replace("\n", " ")[:220]
         lines.append(f"\n#{row.id} · {stamp}\n{row.action} · {actor}\n{content}")
     await message.answer("\n".join(lines)[:3900])
 
