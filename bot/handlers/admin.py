@@ -102,6 +102,23 @@ async def cmd_stats(message: Message, session: AsyncSession) -> None:
 
 
 # ───────────────────────────────────────────────────────── ticket lists
+@router.message(Command("performance"), IsAgent())
+async def cmd_performance(message: Message, session: AsyncSession) -> None:
+    rows = await analytics.tickets_assigned_per_agent(session, limit=50)
+    if not rows:
+        await message.answer("هێشتا هیچ کارمەندێکی چالاک نییە.")
+        return
+    lines = ["📊 ئەدای کارمەندان"]
+    for row in rows:
+        response = f"{row['avg_response_minutes']} خولەک" if row["avg_response_minutes"] is not None else "—"
+        rating = f"{row['avg_rating']}/5 ({row['ratings_count']})" if row["avg_rating"] is not None else "—"
+        lines.append(
+            f"• {row['name']} | چالاک: {row['open']} | تەواوکراو: {row['handled']} "
+            f"| وەڵامی یەکەم: {response} | هەڵسەنگاندن: {rating}"
+        )
+    await message.answer("\n".join(lines))
+
+
 @router.message(Command("tickets"), IsAgent())
 async def cmd_tickets(message: Message, session: AsyncSession) -> None:
     args = _tail(message)
@@ -162,10 +179,26 @@ async def cmd_assign(message: Message, session: AsyncSession) -> None:
         await message.answer("⚠️ No available agent to assign.")
         return
 
+    agent_label = f"{agent.name} (@{agent.username})" if agent.username else agent.name
     actor_type, actor_id = _actor(message)
     await tickets_service.assign_ticket(
         session, ticket, agent_id=agent.id, note=f"Assigned via bot by {actor_id}"
     )
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        customer_lang = normalize_lang(customer.language)
+        await notifications_service.notify_customer(
+            session,
+            type=NotificationType.AGENT_REPLY,
+            title=f"Ticket assigned {ticket.public_ref}",
+            body=t(
+                "ticket_status_notice", customer_lang,
+                ref=ticket.public_ref, subject=ticket.subject,
+                status=t("status_assigned", customer_lang),
+            ),
+            user_id=customer.id,
+            ticket_id=ticket.id,
+        )
     await audit_service.log_action(
         session,
         action="ticket.assign",
@@ -282,6 +315,21 @@ async def cmd_reopen(message: Message, session: AsyncSession) -> None:
     await tickets_service.reopen_ticket(
         session, ticket, note=f"Reopened via bot by {actor_id}"
     )
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        customer_lang = normalize_lang(customer.language)
+        await notifications_service.notify_customer(
+            session,
+            type=NotificationType.AGENT_REPLY,
+            title=f"Ticket reopened {ticket.public_ref}",
+            body=t(
+                "ticket_status_notice", customer_lang,
+                ref=ticket.public_ref, subject=ticket.subject,
+                status=t("status_open", customer_lang),
+            ),
+            user_id=customer.id,
+            ticket_id=ticket.id,
+        )
     await audit_service.log_action(
         session,
         action="ticket.reopen",
@@ -642,6 +690,21 @@ async def on_reopen_ticket_button(callback: CallbackQuery, session: AsyncSession
         await callback.answer("Ticket not found", show_alert=True)
         return
     await tickets_service.reopen_ticket(session, ticket, note=f"Reopened from Telegram by {tg.id}")
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        customer_lang = normalize_lang(customer.language)
+        await notifications_service.notify_customer(
+            session,
+            type=NotificationType.AGENT_REPLY,
+            title=f"Ticket reopened {ticket.public_ref}",
+            body=t(
+                "ticket_status_notice", customer_lang,
+                ref=ticket.public_ref, subject=ticket.subject,
+                status=t("status_open", customer_lang),
+            ),
+            user_id=customer.id,
+            ticket_id=ticket.id,
+        )
     await audit_service.log_action(
         session, action="ticket.reopen", actor_type="agent", actor_id=tg.id,
         entity_type="ticket", entity_id=ticket.id,
