@@ -41,6 +41,7 @@ from backend.services import agents as agents_service
 from backend.services import analytics, audit, notifications, settings_service, tickets, users
 from backend.services.rbac import Permission
 from backend.websocket import broadcast_event
+from bot.i18n import normalize_lang, t
 from database.models import (
     Administrator,
     AdminRole,
@@ -282,7 +283,24 @@ async def status_endpoint(
 ):
     ticket = await _load_or_404(session, ticket_id)
     target = _status(payload.status)
+    previous_status = ticket.status
     await tickets.change_status(session, ticket, target, admin_id=admin.id, note=payload.note)
+    if target != previous_status:
+        customer = await users.get_user(session, ticket.user_id)
+        if customer is not None and not customer.is_blocked_bot:
+            customer_lang = normalize_lang(customer.language)
+            await notifications.notify_customer(
+                session,
+                type=NotificationType.AGENT_REPLY,
+                title=f"Ticket status updated {ticket.public_ref}",
+                body=t(
+                    "ticket_status_notice", customer_lang,
+                    ref=ticket.public_ref, subject=ticket.subject,
+                    status=t(f"status_{target.value}", customer_lang),
+                ),
+                user_id=customer.id,
+                ticket_id=ticket.id,
+            )
     if target in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
         await notifications.notify_customer(
             session,
@@ -321,6 +339,21 @@ async def assign_endpoint(
         assigned_by_admin_id=admin.id,
         note=payload.note,
     )
+    customer = await users.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        customer_lang = normalize_lang(customer.language)
+        await notifications.notify_customer(
+            session,
+            type=NotificationType.AGENT_REPLY,
+            title=f"Ticket assigned {ticket.public_ref}",
+            body=t(
+                "ticket_status_notice", customer_lang,
+                ref=ticket.public_ref, subject=ticket.subject,
+                status=t("status_assigned", customer_lang),
+            ),
+            user_id=customer.id,
+            ticket_id=ticket.id,
+        )
     await audit.log_action(
         session,
         action="ticket.assign",
