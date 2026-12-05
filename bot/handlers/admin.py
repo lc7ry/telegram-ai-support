@@ -38,6 +38,7 @@ from database.models import (
     User,
     ContentType,
     TicketTelegramThread,
+    AuditLog,
 )
 
 logger = logging.getLogger(__name__)
@@ -87,6 +88,22 @@ async def cmd_admin(message: Message) -> None:
 @router.message(Command("audit"), IsAdmin())
 async def cmd_audit(message: Message, session: AsyncSession) -> None:
     """Show recent customer messages and staff actions to administrators only."""
+    args = _tail(message)
+    if args and args[0].isdigit():
+        entry = await session.get(AuditLog, int(args[0]))
+        if entry is None:
+            await message.answer("ئەم تۆمارە نەدۆزرایەوە.")
+            return
+        extra = entry.extra if isinstance(entry.extra, dict) else {}
+        stamp = entry.created_at.strftime("%Y-%m-%d %H:%M:%S") if entry.created_at else "—"
+        actor = extra.get("username") or extra.get("display_name") or entry.actor_id or entry.actor_type
+        body = str(extra.get("content") or extra.get("reason") or "—")
+        await message.answer(
+            f"🧾 تۆماری #{entry.id}\\nکات: {stamp}\\nکردار: {entry.action}\\nکڕیار: {actor}\\n"
+            f"ئایدی تێلەگرام: {extra.get('telegram_user_id', entry.actor_id)}\\n"
+            f"جۆر: {extra.get('content_type', '—')}\\n\\n{body}"[:3900]
+        )
+        return
     rows = await audit_service.recent_logs(session, limit=20)
     if not rows:
         await message.answer("🧾 هیچ تۆمارێکی audit نییە.")
