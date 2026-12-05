@@ -3,7 +3,7 @@
 
 Commands
 --------
-    CHULAAAAAAAAAAAAAAAAAAAAAAA
+    
     python run.py initdb           Create tables + seed defaults (SQLite dev)
     python run.py migrate          Apply Alembic migrations
     python run.py api              Run the FastAPI backend + admin dashboard
@@ -135,6 +135,9 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         return 130
     return 0
+
+
+print("CHULAAAAAAAAAAAAAAAAAAAAAAA")
 
 
 if __name__ == "__main__":
