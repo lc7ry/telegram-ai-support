@@ -260,7 +260,7 @@ def _message_audit_metadata(message: Message, user: User, content: str, kind: st
 
 
 @router.message(F.photo | F.document | F.voice | F.video | F.audio | F.sticker | F.animation)
-async def on_media_audit(message: Message, session: AsyncSession, user: User) -> None:
+async def on_media_audit(message: Message, session: AsyncSession, user: User, bot: Bot) -> None:
     """Record attachments and captions; never create or forward a normal ticket."""
     if message.photo:
         kind, detail = "photo", "[Photo]"
@@ -277,6 +277,30 @@ async def on_media_audit(message: Message, session: AsyncSession, user: User) ->
     else:
         kind, detail = "sticker", "[Sticker]"
     content = message.caption or detail
+    # Continue an already-open urgent conversation in its existing private ticket thread.
+    active = await tickets_service.get_user_tickets(session, user.id, active_only=True, limit=1)
+    if active and active[0].is_urgent:
+        file_id = (
+            message.photo[-1].file_id if message.photo else
+            message.document.file_id if message.document else
+            message.voice.file_id if message.voice else
+            message.video.file_id if message.video else
+            message.audio.file_id if message.audio else
+            message.animation.file_id if message.animation else
+            message.sticker.file_id if message.sticker else None
+        )
+        content_type = {
+            "photo": ContentType.PHOTO, "document": ContentType.DOCUMENT,
+            "voice": ContentType.VOICE, "video": ContentType.VIDEO,
+            "audio": ContentType.OTHER, "animation": ContentType.OTHER,
+            "sticker": ContentType.STICKER,
+        }[kind]
+        delivered = await bot_services.forward_customer_message(
+            bot, session, active[0], user, message,
+            content=content, content_type=content_type, file_id=file_id,
+        )
+        if delivered:
+            return
     await audit_service.log_action(
         session, action="customer.attachment", actor_type="user",
         actor_id=message.from_user.id if message.from_user else user.telegram_id,
@@ -287,11 +311,19 @@ async def on_media_audit(message: Message, session: AsyncSession, user: User) ->
 
 
 @router.message(StateFilter(None), F.text)
-async def on_free_text_audit(message: Message, session: AsyncSession, user: User) -> None:
+async def on_free_text_audit(message: Message, session: AsyncSession, user: User, bot: Bot) -> None:
     """Record ordinary customer text privately; no AI answer or group notification."""
     content = (message.text or "").strip()
     if not content or content.startswith("/"):
         return
+    active = await tickets_service.get_user_tickets(session, user.id, active_only=True, limit=1)
+    if active and active[0].is_urgent:
+        delivered = await bot_services.forward_customer_message(
+            bot, session, active[0], user, message,
+            content=content, content_type=ContentType.TEXT,
+        )
+        if delivered:
+            return
     await audit_service.log_action(
         session, action="customer.message", actor_type="user",
         actor_id=message.from_user.id if message.from_user else user.telegram_id,
