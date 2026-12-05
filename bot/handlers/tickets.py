@@ -54,6 +54,13 @@ def _fmt_ticket(ticket: Ticket, lang: str) -> str:
     )
 
 
+async def _latest_ticket_is_closed(session: AsyncSession, user: User) -> bool:
+    recent = await tickets_service.get_user_tickets(
+        session, user.id, active_only=False, limit=1
+    )
+    return bool(recent and recent[0].status in CLOSED_STATUSES)
+
+
 # ───────────────────────────────────────────────────────── my tickets
 @router.message(Command("mytickets"))
 @router.message(F.text.in_(variants("btn_my_tickets")), StateFilter(None))
@@ -240,6 +247,9 @@ async def on_media(
         if not delivered:
             await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
     else:
+        if await _latest_ticket_is_closed(session, user):
+            await message.answer(t("new_request_prompt", lang), reply_markup=main_menu(lang))
+            return
         classification = await bot_services.classify_message(label, lang)
         ticket = await bot_services.open_ticket(
             session,
@@ -289,6 +299,11 @@ async def on_free_text(
         )
         if not delivered:
             await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
+        return
+    # نامەی ئاسایی دوای داخستنی دوا تیکێت نابێت خۆکارانە تیکێتی نوێ دروست بکات.
+    # بۆ داواکاریی نوێ، کڕیار دەبێت لە پێڕستەوە پرسیار یان پشتگیری بەپەلە هەڵبژێرێت.
+    if await _latest_ticket_is_closed(session, user):
+        await message.answer(t("new_request_prompt", lang), reply_markup=main_menu(lang))
         return
     await bot_services.handle_question(
         bot, message, session, user, lang, text, within_hours=within_hours
