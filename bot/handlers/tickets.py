@@ -61,8 +61,9 @@ async def my_tickets(
     message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str
 ) -> None:
     await state.clear()
+    # تەنها تیکێتە چالاکەکان پیشان بدە؛ تیکێتی داخراو لە لیستی کڕیار لادەبرێت.
     tickets = await tickets_service.get_user_tickets(
-        session, user.id, active_only=False, limit=10
+        session, user.id, active_only=True, limit=10
     )
     if not tickets:
         await message.answer(t("my_tickets_empty", lang), reply_markup=main_menu(lang))
