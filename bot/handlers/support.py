@@ -19,6 +19,17 @@ router = Router(name="support")
 
 @router.message(F.text.in_(variants("btn_ask")), StateFilter(None))
 async def ask_start(message: Message, state: FSMContext, lang: str) -> None:
+    await state.set_state(AskQuestion.subject)
+    await message.answer(t("subject_prompt", lang), reply_markup=cancel_menu(lang))
+
+
+@router.message(AskQuestion.subject, F.text)
+async def ask_subject(message: Message, state: FSMContext, lang: str) -> None:
+    subject = " ".join((message.text or "").split())
+    if not subject:
+        await message.answer(t("subject_empty", lang))
+        return
+    await state.update_data(ticket_subject=subject[:255])
     await state.set_state(AskQuestion.waiting)
     await message.answer(t("ask_prompt", lang), reply_markup=cancel_menu(lang))
 
@@ -43,6 +54,8 @@ async def ask_process(
     if not text:
         await message.answer(t("ask_prompt", lang))
         return
+    data = await state.get_data()
+    subject = (data.get("ticket_subject") or bot_services.short_subject(text))[:255]
     await state.clear()
 
     active = await bot_services_ticket_service.get_user_tickets(
@@ -55,7 +68,7 @@ async def ask_process(
         return
 
     await bot_services.handle_question(
-        bot, message, session, user, lang, text, within_hours=within_hours
+        bot, message, session, user, lang, text, subject=subject, within_hours=within_hours
     )
 
 
