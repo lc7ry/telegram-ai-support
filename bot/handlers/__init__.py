@@ -20,4 +20,4 @@ def all_routers() -> list[Router]:
     ]
 
 
-__all__ = ["all_routers", "admin", "diagnostic", "start", "support", "tickets", "urgent"]
+__all__ = ["all_routers", "admin", "diagnostic", "start", "tickets", "urgent"]
