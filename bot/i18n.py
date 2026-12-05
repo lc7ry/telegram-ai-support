@@ -26,7 +26,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ar": "القائمة الرئيسية — اختر أحد الخيارات أدناه.",
         "ckb": "پێڕستی سەرەکی — یەکێک لە بژاردەکان هەڵبژێرە.",
     },
-    "btn_ask": {"en": "❓ Ask a Question", "ar": "❓ اسأل سؤالاً", "ckb": "❓ پرسیار بکە"},
+    "audit_message_received": {"en": "Thanks. Your message has been recorded for administrator review.", "ar": "شكراً. تم تسجيل رسالتك لمراجعة المسؤولين.", "ckb": "سوپاس. نامەکەت بۆ پێداچوونەوەی ئەدمین تۆمار کرا."},
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
     "btn_faq": {"en": "📖 FAQ", "ar": "📖 الأسئلة الشائعة", "ckb": "📖 پرسیارە باوەکان"},
@@ -44,9 +44,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
 
     # ── start / language ───────────────────────────────────────────────
     "welcome": {
-        "en": "👋 Welcome to {app} support!\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do?",
-        "ar": "👋 مرحباً بك في دعم {app}!\n\nيمكنني الإجابة على أسئلتك، أو وصلك بموظف الدعم. ماذا تريد أن تفعل؟",
-        "ckb": "👋 بەخێربێیت بۆ پشتگیری {app}!\n\nدەتوانم وەڵامی پرسیارەکانت بدەمەوە، یان پەیوەندیت بە کارمەندێکی مرۆیی بکەم. چی دەتەوێت بکەیت؟",
+        "en": "👋 Welcome to {app} support!\n\nUse Urgent Support to contact our team. Other messages are privately recorded for administrator review.",
+        "ar": "👋 مرحباً بك في دعم {app}!\n\nاستخدم الدعم العاجل للتواصل مع فريقنا. تُسجّل الرسائل الأخرى بشكل خاص لمراجعة المسؤولين.",
+        "ckb": "👋 بەخێربێیت بۆ پشتگیری {app}!\n\nبۆ پەیوەندیکردن بە تیمەکەمان دوگمەی پشتگیری بەپەلە بەکاربهێنە. نامە ئاساییەکان بە شێوەیەکی تایبەتی بۆ ئەدمین تۆمار دەکرێن.",
     },
     "choose_language": {
         "en": "Please choose your language:",
@@ -59,9 +59,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "✅ زمان کرایە کوردی.",
     },
     "help": {
-        "en": "I'm your support assistant.\n\n• Ask a Question — answered from our approved knowledge base.\n• Urgent Support — escalate to a human immediately.\n• My Tickets / Check Status — follow your requests.\n• Contact Support — reach the team.\n• Language — switch language.",
-        "ar": "أنا مساعد الدعم الخاص بك.\n\n• اسأل سؤالاً — يتم الرد من قاعدة معرفتنا المعتمدة.\n• دعم عاجل — تصعيد فوري إلى موظف.\n• تذاكري / الحالة — تابع طلباتك.\n• اتصل بالدعم — التواصل مع الفريق.\n• اللغة — تغيير اللغة.",
-        "ckb": "من یاریدەدەری پشتگیریتە.\n\n• پرسیار بکە — وەڵام لە بنکەی زانیاریمانەوە.\n• پشتگیری بەپەلە — خێرا بۆ کارمەند.\n• تیکێتەکانم / دۆخ — بەدواداچوونی داواکارییەکانت.\n• پەیوەندی — پەیوەندیکردن بە تیمەکە.\n• زمان — گۆڕینی زمان.",
+        "en": "I'm your support assistant.\n\n• Urgent Support — contact a human agent immediately.\n• Other messages are recorded privately for administrator review.\n• Language — switch language.",
+        "ar": "أنا مساعد الدعم الخاص بك.\n\n• الدعم العاجل — التواصل فوراً مع موظف.\n• تُسجّل الرسائل الأخرى بشكل خاص لمراجعة المسؤولين.\n• اللغة — تغيير اللغة.",
+        "ckb": "من یاریدەدەری پشتگیریتە.\n\n• پشتگیری بەپەلە — دەستبەجێ پەیوەندی بە کارمەندەوە بکە.\n• نامە ئاساییەکان بە شێوەیەکی تایبەتی بۆ ئەدمین تۆمار دەکرێن.\n• زمان — گۆڕینی زمان.",
     },
 
     # ── ask a question ─────────────────────────────────────────────────
@@ -112,9 +112,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
 
     # ── tickets ────────────────────────────────────────────────────────
     "new_request_prompt": {
-        "en": "Your previous ticket is closed. No new ticket has been created. To start another request, choose Ask a Question or Urgent Support from the menu.",
-        "ar": "تذكرتك السابقة مغلقة. لم يتم إنشاء تذكرة جديدة. لبدء طلب آخر، اختر اسأل سؤالاً أو الدعم العاجل من القائمة.",
-        "ckb": "تیکێتە پێشووت داخراوە و هیچ تیکێتێکی نوێ دروست نەکراوە. بۆ دەستپێکردنی داواکارییەکی نوێ، لە پێڕستەوە «پرسیار بکە» یان «پشتگیری بەپەلە» هەڵبژێرە.",
+        "en": "Your previous ticket is closed. No new ticket has been created. To start another request, choose Urgent Support from the menu.",
+        "ar": "تذكرتك السابقة مغلقة. لم يتم إنشاء تذكرة جديدة. لبدء طلب آخر، اختر الدعم العاجل من القائمة.",
+        "ckb": "تیکێتە پێشووت داخراوە و هیچ تیکێتێکی نوێ دروست نەکراوە. بۆ دەستپێکردنی داواکارییەکی نوێ، لە پێڕستەوە «پشتگیری بەپەلە» هەڵبژێرە.",
     },
     "ticket_closed_notice": {
         "en": "🔒 Your ticket {ref} — {subject} — has been closed by our support team. It is no longer active. Thank you for contacting us.",
