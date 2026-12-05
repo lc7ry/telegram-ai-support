@@ -3,6 +3,7 @@
 
 Commands
 --------
+    CHULAAAAAAAAAAAAAAAAAAAAAAA
     python run.py initdb           Create tables + seed defaults (SQLite dev)
     python run.py migrate          Apply Alembic migrations
     python run.py api              Run the FastAPI backend + admin dashboard
