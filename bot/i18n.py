@@ -205,9 +205,29 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "تیکێتی {ref} چارەسەرکرا. پشتگیریمان چۆن هەڵدەسەنگێنیت؟",
     },
     "csat_thanks": {
-        "en": "🙏 Thank you for your feedback ({rating}/5)!",
-        "ar": "🙏 شكراً على ملاحظاتك ({rating}/5)!",
-        "ckb": "🙏 سوپاس بۆ بۆچوونت ({rating}/5)!",
+        "en": "🙏 Thank you for your rating ({rating}/5)!",
+        "ar": "🙏 شكراً على تقييمك ({rating}/5)!",
+        "ckb": "🙏 سوپاس بۆ هەڵسەنگاندنەکەت ({rating}/5)!",
+    },
+    "csat_comment_prompt": {
+        "en": "Would you like to leave a comment about your experience? Send it now, or type /skip.",
+        "ar": "هل ترغب في ترك تعليق حول تجربتك؟ أرسله الآن أو اكتب /skip.",
+        "ckb": "دەتەوێت بۆچوونێک دەربارەی ئەزموونەکەت بنووسیت؟ ئێستا بینێرە، یان /skip بنووسە.",
+    },
+    "csat_comment_skipped": {
+        "en": "No problem. Thank you!",
+        "ar": "لا مشكلة. شكراً لك.",
+        "ckb": "کێشە نییە. سوپاس!",
+    },
+    "csat_comment_saved": {
+        "en": "✅ Your comment has been saved. Thank you!",
+        "ar": "✅ تم حفظ تعليقك. شكراً لك!",
+        "ckb": "✅ بۆچوونەکەت پارێزرا. سوپاس!",
+    },
+    "ticket_status_notice": {
+        "en": "ℹ️ Ticket {ref} — {subject}: status changed to {status}.",
+        "ar": "ℹ️ التذكرة {ref} — {subject}: تغيرت الحالة إلى {status}.",
+        "ckb": "ℹ️ تیکێتی {ref} — {subject}: دۆخەکە گۆڕا بۆ {status}.",
     },
 
     # ── admin ──────────────────────────────────────────────────────────
