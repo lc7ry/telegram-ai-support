@@ -65,6 +65,16 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     },
 
     # ── ask a question ─────────────────────────────────────────────────
+    "subject_prompt": {
+        "en": "📝 First, enter a short subject/title for your ticket.",
+        "ar": "📝 أولاً، أدخل عنواناً مختصراً للتذكرة.",
+        "ckb": "📝 سەرەتا بابەتێکی کورت بۆ تیکێتەکەت بنووسە.",
+    },
+    "subject_empty": {
+        "en": "Please enter a subject before continuing.",
+        "ar": "يرجى إدخال عنوان قبل المتابعة.",
+        "ckb": "تکایە پێش بەردەوامبوون بابەتێک بنووسە.",
+    },
     "ask_prompt": {
         "en": "✍️ Type your question and I'll do my best to help.",
         "ar": "✍️ اكتب سؤالك وسأساعدك بأفضل ما يمكن.",
@@ -107,9 +117,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "تیکێتە پێشووت داخراوە و هیچ تیکێتێکی نوێ دروست نەکراوە. بۆ دەستپێکردنی داواکارییەکی نوێ، لە پێڕستەوە «پرسیار بکە» یان «پشتگیری بەپەلە» هەڵبژێرە.",
     },
     "ticket_closed_notice": {
-        "en": "✅ Your ticket {ref} has been closed by our support team. It has been removed from your active ticket list. Thank you for contacting us.",
-        "ar": "✅ تم إغلاق تذكرتك {ref} من قبل فريق الدعم. تمت إزالتها من قائمة التذاكر النشطة. شكراً لتواصلك معنا.",
-        "ckb": "✅ تیکێتی {ref} لەلایەن تیمی پشتگیرییەوە داخرا. لە لیستی تیکێتە چالاکەکانت لادرا. سوپاس بۆ پەیوەندیکردنت.",
+        "en": "🔒 Your ticket {ref} — {subject} — has been closed by our support team. It is no longer active. Thank you for contacting us.",
+        "ar": "🔒 أُغلقت تذكرتك {ref} — {subject} — من قبل فريق الدعم. لم تعد نشطة. شكراً لتواصلك معنا.",
+        "ckb": "🔒 تیکێتی {ref} — {subject} — لەلایەن تیمی پشتگیرییەوە داخرا. ئێستا چیتر چالاک نییە. سوپاس بۆ پەیوەندیکردنت.",
     },
     "ticket_created": {
         "en": "✅ Ticket {ref} created. Our team will get back to you here. You can track it anytime via \"My Tickets\".",
