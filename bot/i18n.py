@@ -76,6 +76,12 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ar": "💡 {answer}\n\nهل كان ذلك مفيداً؟",
         "ckb": "💡 {answer}\n\n ئەوە یارمەتیدەر بوو؟",
     },
+    "ticket_delivery_warning": {
+        "en": "⚠️ Your ticket {ref} was saved, but I couldn't reach the support group. Please contact the administrator so they can check the group connection.",
+        "ar": "⚠️ تم حفظ تذكرتك {ref}، لكن تعذّر الوصول إلى مجموعة الدعم. يرجى إبلاغ المسؤول للتحقق من اتصال المجموعة.",
+        "ckb": "⚠️ تیکێتی {ref} پارێزرا، بەڵام نەمتوانی پەیوەندی بە گرووپی پشتگیرییەوە بکەم. تکایە بەڕێوەبەر ئاگادار بکەرەوە بۆ پشکنینی پەیوەندی گرووپەکە.",
+    },
+
     "ask_escalated": {
         "en": "I couldn't find a confident answer in our knowledge base, so I've created ticket {ref} and our team will reply here shortly. 🙋",
         "ar": "لم أتمكن من إيجاد إجابة مؤكدة، لذا أنشأت التذكرة {ref} وسيرد فريقنا هنا قريباً. 🙋",
