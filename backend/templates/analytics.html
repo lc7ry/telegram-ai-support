@@ -54,6 +54,18 @@
   </div>
 </div>
 
+<div class="card mt">
+  <h3>Recent customer feedback</h3>
+  {% if data.recent_feedback %}
+    <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Ticket</th><th>Rating</th><th>Comment</th><th>Date</th></tr></thead><tbody>
+    {% for item in data.recent_feedback %}
+      <tr><td class="cell-strong">{{ item.customer }}</td><td>{{ item.ref }} · {{ item.subject }}</td>
+      <td>{{ '⭐' * item.rating }}</td><td>{{ item.comment or '—' }}</td><td>{{ item.created_at }}</td></tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty">No customer feedback received yet.</div>{% endif %}
+</div>
+
 <script id="page-data" type="application/json">{{ data | tojson }}</script>
 {% endblock %}
 
