@@ -7,6 +7,7 @@ Every handler is gated by :class:`IsAgent` (any support staff) or
 """
 from __future__ import annotations
 
+import logging
 from typing import Optional
 
 from aiogram import Bot, F, Router
@@ -37,6 +38,8 @@ from database.models import (
     ContentType,
     TicketTelegramThread,
 )
+
+logger = logging.getLogger(__name__)
 
 router = Router(name="admin")
 
