@@ -178,17 +178,56 @@ async def active_agents_count(session: AsyncSession) -> int:
 
 
 async def tickets_assigned_per_agent(session: AsyncSession, *, limit: int = 10) -> List[dict]:
+    """Current workload plus historical performance for each active agent."""
     rows = (
         await session.execute(
-            select(SupportAgent.name, func.count(Ticket.id))
+            select(
+                SupportAgent.id,
+                SupportAgent.name,
+                Ticket.id,
+                Ticket.status,
+                Ticket.created_at,
+                Ticket.first_response_at,
+                CustomerFeedback.rating,
+            )
+            .select_from(SupportAgent)
             .join(Ticket, Ticket.assigned_agent_id == SupportAgent.id, isouter=True)
-            .where(Ticket.status.in_(ACTIVE_STATUS_VALUES))
-            .group_by(SupportAgent.id)
-            .order_by(func.count(Ticket.id).desc())
-            .limit(limit)
+            .join(CustomerFeedback, CustomerFeedback.ticket_id == Ticket.id, isouter=True)
+            .where(SupportAgent.is_active.is_(True))
+            .order_by(SupportAgent.name.asc())
         )
     ).all()
-    return [{"name": name, "open": int(count)} for name, count in rows]
+
+    metrics: Dict[int, dict] = {}
+    for agent_id, name, ticket_id, status, created_at, first_response_at, rating in rows:
+        item = metrics.setdefault(agent_id, {
+            "name": name, "open": 0, "handled": 0,
+            "response_minutes": [], "ratings": [],
+        })
+        if ticket_id is None:
+            continue
+        status_value = status.value if isinstance(status, TicketStatus) else str(status)
+        if status_value in ACTIVE_STATUS_VALUES:
+            item["open"] += 1
+        elif status_value in {TicketStatus.RESOLVED.value, TicketStatus.CLOSED.value}:
+            item["handled"] += 1
+        if created_at and first_response_at and first_response_at >= created_at:
+            item["response_minutes"].append(
+                (first_response_at - created_at).total_seconds() / 60.0
+            )
+        if rating is not None:
+            item["ratings"].append(float(rating))
+
+    result = []
+    for item in metrics.values():
+        responses = item.pop("response_minutes")
+        ratings = item.pop("ratings")
+        item["avg_response_minutes"] = round(sum(responses) / len(responses), 1) if responses else None
+        item["avg_rating"] = round(sum(ratings) / len(ratings), 2) if ratings else None
+        item["ratings_count"] = len(ratings)
+        result.append(item)
+    result.sort(key=lambda item: (item["open"], item["handled"]), reverse=True)
+    return result[:max(1, limit)]
 
 
 async def overview(session: AsyncSession) -> Dict[str, object]:
