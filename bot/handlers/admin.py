@@ -260,7 +260,7 @@ async def cmd_close(message: Message, session: AsyncSession, bot: Bot) -> None:
         try:
             await bot.send_message(
                 customer.telegram_id,
-                t("ticket_closed_notice", normalize_lang(customer.language), ref=ticket.public_ref),
+                t("ticket_closed_notice", normalize_lang(customer.language), ref=ticket.public_ref, subject=ticket.subject),
             )
         except Exception:
             logger.exception("نەتوانرا ئاگاداری داخستنی تیکێت بۆ کڕیار بنێردرێت: %s", ticket.public_ref)
