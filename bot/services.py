@@ -191,15 +191,17 @@ async def handle_question(
     *,
     within_hours: bool = True,
 ) -> None:
-    """Answer from the knowledge base, or escalate to a human with a ticket.
-
-    This is the single implementation of the "Ask a Question" flow, shared by
-    the menu button and the free-text fallback handler.
-    """
+    """پرسیار وەڵام بدەرەوە، یان بۆ تیمی پشتگیری تیکێت دروست بکە."""
     await message.answer(t("ask_processing", lang))
-    result = await answer_question(session, text, lang)
 
-    if result.answered:
+    # ئەگەر سیستەمی زانیاری هەڵەی تێدا بوو، پرسیارەکە بەبێ وەڵام مەهێڵەوە.
+    try:
+        result = await answer_question(session, text, lang)
+    except Exception:
+        logger.exception("هەڵە لە وەڵامدانی پرسیاری کڕیار")
+        result = None
+
+    if result is not None and result.answered:
         await message.answer(
             t("ask_answered", lang, answer=result.answer), reply_markup=main_menu(lang)
         )
@@ -213,11 +215,21 @@ async def handle_question(
         text=text,
         classification=classification,
     )
-    await notify_admins_new_ticket(session, ticket, user)
-    await post_ticket_to_group(bot, session, ticket, user, settings.support_group_id, text)
+
+    # ئاگادارکردنەوەی داشبۆرد نابێت وەڵامی کڕیار ڕابگرێت.
+    try:
+        await notify_admins_new_ticket(session, ticket, user)
+    except Exception:
+        logger.exception("نەتوانرا ئاگادارکردنەوەی تیکێت تۆمار بکرێت")
+
+    group_id = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+    delivered = await post_ticket_to_group(bot, session, ticket, user, group_id, text)
+
     await message.answer(
         t("ask_escalated", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
     )
+    if not delivered:
+        await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
     if not within_hours:
         await message.answer(t("outside_hours", lang))
 
@@ -266,30 +278,54 @@ async def post_ticket_to_group(
     user: User,
     group_id: int,
     initial_message: str = "",
-) -> None:
-    """Create a dedicated forum topic for a ticket and post its ownership controls."""
+) -> bool:
+    """تیکێت لە گرووپی دروست و تاپیکی تایبەتی خۆیدا پیشان بدە."""
     if not group_id:
-        logger.warning("Ticket %s has no configured support group.", ticket.public_ref)
-        return
+        logger.error("گرووپی پشتگیری بۆ تیکێتی %s دیاری نەکراوە.", ticket.public_ref)
+        return False
+
     existing = await get_ticket_thread(session, ticket.id)
     customer_label = f"@{user.username}" if user.username else user.display_name
-    text = (
-        f"🎫 <b>{escape(ticket.public_ref)}</b> — {escape(ticket.subject)}\n"
-        f"کڕیار: {escape(customer_label)}\n"
-        f"پێشینە: {escape(ticket.priority.value)}\n\n"
+    urgency_icon = "🚨" if ticket.is_urgent else "🎫"
+    priority_icon = "🔴" if ticket.priority in {TicketPriority.CRITICAL, TicketPriority.HIGH} else "🟢"
+    card = (
+        f"{urgency_icon} <b>تیکێتی نوێ · {escape(ticket.public_ref)}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"👤 <b>کڕیار:</b> {escape(customer_label)}\n"
+        f"🆔 <b>ناسنامە:</b> <code>{user.telegram_id}</code>\n"
+        f"{priority_icon} <b>پێشینە:</b> {escape(ticket.priority.value)}\n"
+        f"📝 <b>بابەت:</b> {escape(ticket.subject)}\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
         f"{escape((initial_message or ticket.subject)[:2500])}"
     )
     keyboard = urgent_forward_keyboard(ticket.id, "ckb")
+
+    # تاپیکی کۆن لە گرووپی خۆی دەمێنێتەوە؛ ژمارەی تاپیک لە گرووپی نوێ بەکارمەهێنە.
     if existing is not None:
-        await bot.send_message(
-            group_id, text, message_thread_id=existing.message_thread_id,
-            reply_markup=keyboard, parse_mode="HTML"
-        )
-        return
+        try:
+            await bot.send_message(
+                existing.chat_id,
+                card,
+                message_thread_id=existing.message_thread_id,
+                reply_markup=keyboard,
+                parse_mode="HTML",
+            )
+            return True
+        except Exception:
+            logger.exception("ناردنی نامە بۆ تاپیکی کۆنی %s سەرکەوتوو نەبوو", ticket.public_ref)
+            try:
+                await bot.send_message(
+                    existing.chat_id, card, reply_markup=keyboard, parse_mode="HTML"
+                )
+                return True
+            except Exception:
+                logger.exception("ناردنی ئاگادارکردنەوەی جێگرەوە بۆ %s سەرکەوتوو نەبوو", ticket.public_ref)
+                return False
+
     try:
         topic = await bot.create_forum_topic(
             chat_id=group_id,
-            name=f"{'🚨' if ticket.is_urgent else '🎫'} {ticket.public_ref} · {ticket.subject[:45]}",
+            name=f"{urgency_icon} {ticket.public_ref} · {ticket.subject[:45]}",
         )
         thread = TicketTelegramThread(
             ticket_id=ticket.id,
@@ -299,20 +335,28 @@ async def post_ticket_to_group(
         session.add(thread)
         await session.flush()
         await bot.send_message(
-            group_id, text, message_thread_id=topic.message_thread_id,
-            reply_markup=keyboard, parse_mode="HTML"
+            group_id,
+            card,
+            message_thread_id=topic.message_thread_id,
+            reply_markup=keyboard,
+            parse_mode="HTML",
         )
-        logger.info("Created Telegram topic %s for ticket %s", topic.message_thread_id, ticket.public_ref)
+        logger.info("تاپیکی %s بۆ تیکێتی %s دروستکرا", topic.message_thread_id, ticket.public_ref)
         await post_ticket_audit(
-            bot, session, ticket,
+            bot,
+            session,
+            ticket,
             f"🆕 تیکێتی نوێ: {ticket.public_ref} | کڕیار: {customer_label} | بابەت: {ticket.subject}",
         )
+        return True
     except Exception:
-        logger.exception("Could not create Telegram forum topic for %s; sending a normal group alert.", ticket.public_ref)
+        logger.exception("دروستکردنی تاپیک بۆ %s سەرکەوتوو نەبوو؛ ئاگادارکردنەوەی ئاسایی دەنێردرێت", ticket.public_ref)
         try:
-            await bot.send_message(group_id, text, reply_markup=keyboard, parse_mode="HTML")
+            await bot.send_message(group_id, card, reply_markup=keyboard, parse_mode="HTML")
+            return True
         except Exception:
-            logger.exception("Could not send fallback ticket alert for %s", ticket.public_ref)
+            logger.exception("ناردنی تیکێتی %s بۆ گرووپی پشتگیری سەرکەوتوو نەبوو", ticket.public_ref)
+            return False
 
 
 async def forward_customer_message(
