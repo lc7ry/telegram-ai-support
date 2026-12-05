@@ -11,6 +11,7 @@ from bot import services as bot_services
 from bot.i18n import t, variants
 from bot.keyboards import cancel_menu, main_menu
 from bot.states import UrgentSupport
+from config.settings import settings
 from database.models import User
 
 router = Router(name="urgent")
@@ -36,7 +37,7 @@ async def urgent_subject(message: Message, state: FSMContext, lang: str) -> None
 @router.message(UrgentSupport.waiting, F.text.in_(variants("btn_cancel")))
 async def urgent_cancel(message: Message, state: FSMContext, lang: str) -> None:
     await state.clear()
-    await message.answer(t("cancelled", lang), reply_markup=main_menu(lang))
+    await message.answer(t("cancelled", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
 
 
 @router.message(UrgentSupport.waiting, F.text)
@@ -72,7 +73,7 @@ async def urgent_process(
     )
 
     await message.answer(
-        t("urgent_received", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
+        t("urgent_received", lang, ref=ticket.public_ref), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id)))
     )
 
 
