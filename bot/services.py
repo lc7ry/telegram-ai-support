@@ -280,11 +280,11 @@ async def post_ticket_to_group(
     initial_message: str = "",
 ) -> bool:
     """تیکێت لە گرووپی دروست و تاپیکی تایبەتی خۆیدا پیشان بدە."""
-    if not group_id:
+    existing = await get_ticket_thread(session, ticket.id)
+    if existing is None and not group_id:
         logger.error("گرووپی پشتگیری بۆ تیکێتی %s دیاری نەکراوە.", ticket.public_ref)
         return False
 
-    existing = await get_ticket_thread(session, ticket.id)
     customer_label = f"@{user.username}" if user.username else user.display_name
     urgency_icon = "🚨" if ticket.is_urgent else "🎫"
     priority_icon = "🔴" if ticket.priority in {TicketPriority.CRITICAL, TicketPriority.HIGH} else "🟢"
