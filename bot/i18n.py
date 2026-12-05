@@ -101,6 +101,11 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     },
 
     # ── tickets ────────────────────────────────────────────────────────
+    "ticket_closed_notice": {
+        "en": "✅ Your ticket {ref} has been closed by our support team. It has been removed from your active ticket list. Thank you for contacting us.",
+        "ar": "✅ تم إغلاق تذكرتك {ref} من قبل فريق الدعم. تمت إزالتها من قائمة التذاكر النشطة. شكراً لتواصلك معنا.",
+        "ckb": "✅ تیکێتی {ref} لەلایەن تیمی پشتگیرییەوە داخرا. لە لیستی تیکێتە چالاکەکانت لادرا. سوپاس بۆ پەیوەندیکردنت.",
+    },
     "ticket_created": {
         "en": "✅ Ticket {ref} created. Our team will get back to you here. You can track it anytime via \"My Tickets\".",
         "ar": "✅ تم إنشاء التذكرة {ref}. سيعود إليك فريقنا هنا. يمكنك متابعتها في أي وقت عبر \"تذاكري\".",
