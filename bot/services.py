@@ -10,6 +10,7 @@ from html import escape
 from typing import Optional
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Message
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -388,13 +389,52 @@ async def forward_customer_message(
         await tickets_service.change_status(
             session, ticket, TicketStatus.ASSIGNED, note="Customer replied in live conversation"
         )
-    await bot.copy_message(
-        chat_id=thread.chat_id,
-        from_chat_id=source_message.chat.id,
-        message_id=source_message.message_id,
-        message_thread_id=thread.message_thread_id,
-    )
-    return True
+    try:
+        await bot.copy_message(
+            chat_id=thread.chat_id,
+            from_chat_id=source_message.chat.id,
+            message_id=source_message.message_id,
+            message_thread_id=thread.message_thread_id,
+        )
+        return True
+    except TelegramBadRequest as exc:
+        # ئەگەر تاپیک سڕدرابێتەوە، تاپیکی نوێ دروست بکە و نامەکە لەدەست مەدە.
+        if "message thread not found" not in str(exc).lower():
+            logger.exception("ناردنی نامەی کڕیار بۆ تیکێتی %s سەرکەوتوو نەبوو", ticket.public_ref)
+            return False
+
+        logger.warning(
+            "تاپیکی تیکێتی %s نەدۆزرایەوە؛ تاپیکی نوێ دروست دەکرێت",
+            ticket.public_ref,
+        )
+        group_id = thread.chat_id
+        await session.delete(thread)
+        await session.flush()
+
+        await post_ticket_to_group(bot, session, ticket, user, group_id, content)
+        replacement = await get_ticket_thread(session, ticket.id)
+        try:
+            if replacement is not None:
+                await bot.copy_message(
+                    chat_id=replacement.chat_id,
+                    from_chat_id=source_message.chat.id,
+                    message_id=source_message.message_id,
+                    message_thread_id=replacement.message_thread_id,
+                )
+            else:
+                # گرووپەکە ئەگەر تاپیک پشتگیری نەکات، نامەکە لە گرووپی سەرەکی بنێرە.
+                await bot.copy_message(
+                    chat_id=group_id,
+                    from_chat_id=source_message.chat.id,
+                    message_id=source_message.message_id,
+                )
+            return True
+        except Exception:
+            logger.exception(
+                "نەتوانرا نامەی کڕیار دوای نوێکردنەوەی تاپیک بنێردرێت؛ تیکێت %s",
+                ticket.public_ref,
+            )
+            return False
 
 
 # ───────────────────────────────────────────────────────────── staff alerts
