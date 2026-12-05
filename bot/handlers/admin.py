@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.services import agents as agents_service
+from backend.services import audit as audit_service
 from backend.services import analytics
 from backend.services import audit as audit_service
 from backend.services import notifications as notifications_service
@@ -80,6 +81,24 @@ def _parse_status(value: str) -> Optional[TicketStatus]:
 @router.message(Command("admin"), IsAgent())
 async def cmd_admin(message: Message) -> None:
     await message.answer(t("admin_help", "ckb"))
+
+
+
+@router.message(Command("audit"), IsAdmin())
+async def cmd_audit(message: Message, session: AsyncSession) -> None:
+    """Show recent customer messages and staff actions to administrators only."""
+    rows = await audit_service.recent_logs(session, limit=20)
+    if not rows:
+        await message.answer("🧾 هیچ تۆمارێکی audit نییە.")
+        return
+    lines = ["🧾 تۆماری تایبەتی ئەدمین — دوا ٢٠ چالاکی"]
+    for row in rows:
+        extra = row.extra if isinstance(row.extra, dict) else {}
+        stamp = row.created_at.strftime("%Y-%m-%d %H:%M") if row.created_at else "—"
+        actor = str(extra.get("username") or extra.get("display_name") or row.actor_id or row.actor_type)
+        content = str(extra.get("content") or extra.get("reason") or "").replace("\\n", " ")[:220]
+        lines.append(f"\n#{row.id} · {stamp}\n{row.action} · {actor}\n{content}")
+    await message.answer("\n".join(lines)[:3900])
 
 
 @router.message(Command("stats"), IsAgent())
