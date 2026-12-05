@@ -101,6 +101,11 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     },
 
     # ── tickets ────────────────────────────────────────────────────────
+    "new_request_prompt": {
+        "en": "Your previous ticket is closed. No new ticket has been created. To start another request, choose Ask a Question or Urgent Support from the menu.",
+        "ar": "تذكرتك السابقة مغلقة. لم يتم إنشاء تذكرة جديدة. لبدء طلب آخر، اختر اسأل سؤالاً أو الدعم العاجل من القائمة.",
+        "ckb": "تیکێتە پێشووت داخراوە و هیچ تیکێتێکی نوێ دروست نەکراوە. بۆ دەستپێکردنی داواکارییەکی نوێ، لە پێڕستەوە «پرسیار بکە» یان «پشتگیری بەپەلە» هەڵبژێرە.",
+    },
     "ticket_closed_notice": {
         "en": "✅ Your ticket {ref} has been closed by our support team. It has been removed from your active ticket list. Thank you for contacting us.",
         "ar": "✅ تم إغلاق تذكرتك {ref} من قبل فريق الدعم. تمت إزالتها من قائمة التذاكر النشطة. شكراً لتواصلك معنا.",
