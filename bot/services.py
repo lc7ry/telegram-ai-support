@@ -260,17 +260,15 @@ async def post_ticket_audit(
     ticket: Ticket,
     text: str,
 ) -> None:
-    """Post an audit line in the parent support group, never inside the ticket topic."""
-    thread = await get_ticket_thread(session, ticket.id)
-    target = thread.chat_id if thread is not None else (
-        settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
-    )
+    """Post all audit/notification lines only to the general Questions group."""
+    target = settings.support_group_id
     if not target:
+        logger.warning("Audit entry not sent: SUPPORT_GROUP_ID (Questions audit group) is not configured.")
         return
     try:
         await bot.send_message(chat_id=target, text=text)
     except Exception:
-        logger.exception("Could not post audit entry for ticket %s to group %s", ticket.public_ref, target)
+        logger.exception("Could not post audit entry for ticket %s to Questions group %s", ticket.public_ref, target)
 
 
 async def post_ticket_to_group(
@@ -314,15 +312,8 @@ async def post_ticket_to_group(
             )
             return True
         except Exception:
-            logger.exception("ناردنی نامە بۆ تاپیکی کۆنی %s سەرکەوتوو نەبوو", ticket.public_ref)
-            try:
-                await bot.send_message(
-                    existing.chat_id, card, reply_markup=keyboard, parse_mode="HTML"
-                )
-                return True
-            except Exception:
-                logger.exception("ناردنی ئاگادارکردنەوەی جێگرەوە بۆ %s سەرکەوتوو نەبوو", ticket.public_ref)
-                return False
+            logger.exception("ناردنی نامە بۆ تاپیکی کۆنی %s سەرکەوتوو نەبوو؛ هیچ نامەیەک لە گرووپی سەرەکی نانێردرێت", ticket.public_ref)
+            return False
 
     try:
         topic = await bot.create_forum_topic(
@@ -352,13 +343,8 @@ async def post_ticket_to_group(
         )
         return True
     except Exception:
-        logger.exception("دروستکردنی تاپیک بۆ %s سەرکەوتوو نەبوو؛ ئاگادارکردنەوەی ئاسایی دەنێردرێت", ticket.public_ref)
-        try:
-            await bot.send_message(group_id, card, reply_markup=keyboard, parse_mode="HTML")
-            return True
-        except Exception:
-            logger.exception("ناردنی تیکێتی %s بۆ گرووپی پشتگیری سەرکەوتوو نەبوو", ticket.public_ref)
-            return False
+        logger.exception("دروستکردنی تاپیک بۆ %s سەرکەوتوو نەبوو؛ بە مەبەست هیچ نامەیەک لە گرووپی سەرەکی نانێردرێت", ticket.public_ref)
+        return False
 
 
 async def forward_customer_message(
