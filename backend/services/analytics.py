@@ -134,6 +134,39 @@ async def csat_count(session: AsyncSession) -> int:
     return int(await session.scalar(select(func.count()).select_from(CustomerFeedback)) or 0)
 
 
+async def recent_feedback(session: AsyncSession, *, limit: int = 20) -> List[dict]:
+    rows = (
+        await session.execute(
+            select(
+                CustomerFeedback.rating,
+                CustomerFeedback.comment,
+                CustomerFeedback.created_at,
+                Ticket.public_ref,
+                Ticket.subject,
+                User.first_name,
+                User.last_name,
+                User.username,
+            )
+            .join(Ticket, Ticket.id == CustomerFeedback.ticket_id)
+            .join(User, User.id == CustomerFeedback.user_id)
+            .order_by(CustomerFeedback.created_at.desc(), CustomerFeedback.id.desc())
+            .limit(max(1, min(limit, 100)))
+        )
+    ).all()
+    result = []
+    for rating, comment, created_at, ref, subject, first, last, username in rows:
+        name = " ".join(part for part in (first or "", last or "") if part).strip()
+        result.append({
+            "rating": int(rating),
+            "comment": comment or "",
+            "created_at": created_at.strftime("%Y-%m-%d %H:%M") if created_at else "",
+            "ref": ref,
+            "subject": subject,
+            "customer": name or (f"@{username}" if username else "Customer"),
+        })
+    return result
+
+
 async def avg_first_response_minutes(session: AsyncSession) -> Optional[float]:
     rows = (
         await session.execute(
@@ -293,5 +326,6 @@ async def dashboard_payload(session: AsyncSession, *, days: int = 14) -> Dict[st
         "over_time": await tickets_over_time(session, days=days),
         "by_category": await tickets_by_category(session),
         "csat": await csat_distribution(session),
+        "recent_feedback": await recent_feedback(session),
         "agents": await tickets_assigned_per_agent(session),
     }
