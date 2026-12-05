@@ -43,8 +43,12 @@
   <div class="card">
     <h3>Agents workload</h3>
     {% if data.agents %}
-      <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Open tickets</th></tr></thead><tbody>
-      {% for a in data.agents %}<tr><td class="cell-strong">{{ a.name }}</td><td>{{ a.open }}</td></tr>{% endfor %}
+      <div class="table-wrap"><table><thead><tr><th>Agent</th><th>Open</th><th>Handled</th><th>Avg. response</th><th>Rating</th></tr></thead><tbody>
+      {% for a in data.agents %}<tr>
+        <td class="cell-strong">{{ a.name }}</td><td>{{ a.open }}</td><td>{{ a.handled }}</td>
+        <td>{{ a.avg_response_minutes ~ ' min' if a.avg_response_minutes is not none else '—' }}</td>
+        <td>{{ a.avg_rating ~ ' / 5' if a.avg_rating is not none else '—' }}{% if a.ratings_count %} <span class="muted">({{ a.ratings_count }})</span>{% endif %}</td>
+      </tr>{% endfor %}
       </tbody></table></div>
     {% else %}<div class="empty">No agents configured yet.</div>{% endif %}
   </div>
