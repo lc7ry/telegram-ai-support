@@ -45,10 +45,10 @@ class UserMiddleware(BaseMiddleware):
             last_name=tg.last_name,
             language=DEFAULT_LANGUAGE,
         )
-        if created:
-            user.language = DEFAULT_LANGUAGE
-        else:
-            user.language = DEFAULT_LANGUAGE if not user.language or user.language == "en" else normalize_lang(user.language)
+        # Preserve the language explicitly selected by the customer.
+        # English ("en") is valid and must never be reset to Sorani.
+        # New users still receive the configured default language (Sorani).
+        user.language = normalize_lang(user.language or DEFAULT_LANGUAGE)
 
         data["user"] = user
         data["lang"] = user.language
