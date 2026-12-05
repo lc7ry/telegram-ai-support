@@ -221,7 +221,7 @@ async def cmd_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
 
 # ───────────────────────────────────────────────────────── close / reopen
 @router.message(Command("close"), IsAgent())
-async def cmd_close(message: Message, session: AsyncSession) -> None:
+async def cmd_close(message: Message, session: AsyncSession, bot: Bot) -> None:
     args = _tail(message)
     if not args:
         await message.answer("Usage: /close <ref>")
@@ -252,6 +252,15 @@ async def cmd_close(message: Message, session: AsyncSession) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        try:
+            await bot.send_message(
+                customer.telegram_id,
+                t("ticket_closed_notice", normalize_lang(customer.language), ref=ticket.public_ref),
+            )
+        except Exception:
+            logger.exception("نەتوانرا ئاگاداری داخستنی تیکێت بۆ کڕیار بنێردرێت: %s", ticket.public_ref)
     await message.answer(t("close_ok", "ckb", ref=ticket.public_ref))
 
 
@@ -520,6 +529,15 @@ async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession,
         bot, session, ticket,
         f"🔒 تیکێتی {ticket.public_ref} داخرا لەلایەن: {closer}",
     )
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is not None and not customer.is_blocked_bot:
+        try:
+            await bot.send_message(
+                customer.telegram_id,
+                t("ticket_closed_notice", normalize_lang(customer.language), ref=ticket.public_ref),
+            )
+        except Exception:
+            logger.exception("نەتوانرا ئاگاداری داخستنی تیکێت بۆ کڕیار بنێردرێت: %s", ticket.public_ref)
     await callback.answer("تیکێتەکە داخرا و هێڵرایەوە.")
     try:
         if callback.message is not None:
