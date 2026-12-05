@@ -20,7 +20,7 @@ from bot.keyboards import (
     main_menu,
     tickets_keyboard,
 )
-from bot.states import CheckStatus
+from bot.states import CheckStatus, CustomerFeedbackState
 from config.settings import settings
 from database.models import (
     ContentType,
@@ -177,7 +177,7 @@ async def on_faq(callback: CallbackQuery, session: AsyncSession, lang: str) -> N
 # ───────────────────────────────────────────────────────── csat
 @router.callback_query(F.data.startswith("csat:"))
 async def on_csat(
-    callback: CallbackQuery, session: AsyncSession, user: User, lang: str
+    callback: CallbackQuery, state: FSMContext, session: AsyncSession, user: User, lang: str
 ) -> None:
     parts = (callback.data or "").split(":")
     if len(parts) != 3:
@@ -196,12 +196,48 @@ async def on_csat(
 
     await tickets_service.add_feedback(session, ticket, user_id=user.id, rating=rating)
     await session.flush()
-    try:
-        if callback.message is not None:
+    await state.update_data(feedback_ticket_id=ticket.id)
+    await state.set_state(CustomerFeedbackState.waiting_comment)
+    if callback.message is not None:
+        try:
             await callback.message.edit_reply_markup(reply_markup=None)
-    except Exception:  # noqa: BLE001 - message may be too old to edit
-        pass
-    await callback.answer(t("csat_thanks", lang, rating=rating))
+        except Exception:  # noqa: BLE001 - old Telegram message may no longer be editable
+            pass
+        await callback.message.answer(t("csat_thanks", lang, rating=rating))
+        await callback.message.answer(t("csat_comment_prompt", lang))
+    await callback.answer()
+
+
+@router.message(CustomerFeedbackState.waiting_comment, Command("skip"))
+async def skip_feedback_comment(message: Message, state: FSMContext, lang: str) -> None:
+    await state.clear()
+    await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+
+
+@router.message(CustomerFeedbackState.waiting_comment, F.text)
+async def save_feedback_comment(
+    message: Message, state: FSMContext, session: AsyncSession, user: User, lang: str
+) -> None:
+    data = await state.get_data()
+    ticket_id = data.get("feedback_ticket_id")
+    comment = (message.text or "").strip()
+    await state.clear()
+    if not ticket_id or not comment:
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        return
+    ticket = await tickets_service.get_ticket(session, int(ticket_id))
+    if ticket is None or ticket.user_id != user.id:
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        return
+    feedback = await session.scalar(
+        select(CustomerFeedback).where(CustomerFeedback.ticket_id == ticket.id)
+    )
+    if feedback is None:
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        return
+    feedback.comment = comment[:2000]
+    await session.flush()
+    await message.answer(t("csat_comment_saved", lang), reply_markup=main_menu(lang))
 
 
 # ───────────────────────────────────────────────────────── attachments
