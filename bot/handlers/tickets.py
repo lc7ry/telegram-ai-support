@@ -233,10 +233,12 @@ async def on_media(
     )
     if active:
         ticket = active[0]
-        await bot_services.forward_customer_message(
+        delivered = await bot_services.forward_customer_message(
             bot, session, ticket, user, message,
             content=label, content_type=content_type, file_id=file_id,
         )
+        if not delivered:
+            await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
     else:
         classification = await bot_services.classify_message(label, lang)
         ticket = await bot_services.open_ticket(
@@ -281,10 +283,12 @@ async def on_free_text(
     )
     if active:
         ticket = active[0]
-        await bot_services.forward_customer_message(
+        delivered = await bot_services.forward_customer_message(
             bot, session, ticket, user, message, content=text,
             content_type=ContentType.TEXT,
         )
+        if not delivered:
+            await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
         return
     await bot_services.handle_question(
         bot, message, session, user, lang, text, within_hours=within_hours
