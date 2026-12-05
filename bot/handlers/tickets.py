@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.services import tickets as tickets_service
+from backend.services import audit as audit_service
 from bot import services as bot_services
 from bot.i18n import t, variants
 from bot.keyboards import (
@@ -241,109 +242,63 @@ async def save_feedback_comment(
 
 
 # ───────────────────────────────────────────────────────── attachments
-def _extract_media(message: Message) -> Tuple[ContentType, Optional[str], str]:
+
+# ───────────────────────────────────────────── private customer message audit
+def _message_audit_metadata(message: Message, user: User, content: str, kind: str) -> dict:
+    """Store customer message content and context for administrator review only."""
+    sender = message.from_user
+    return {
+        "telegram_user_id": sender.id if sender else user.telegram_id,
+        "username": sender.username if sender else user.username,
+        "display_name": user.display_name,
+        "chat_id": message.chat.id,
+        "message_id": message.message_id,
+        "content_type": kind,
+        "content": content[:3500],
+        "caption": (message.caption or "")[:1000],
+    }
+
+
+@router.message(F.photo | F.document | F.voice | F.video | F.audio | F.sticker | F.animation)
+async def on_media_audit(message: Message, session: AsyncSession, user: User) -> None:
+    """Record attachments and captions; never create or forward a normal ticket."""
     if message.photo:
-        return ContentType.PHOTO, message.photo[-1].file_id, message.caption or "[photo]"
-    if message.document:
-        name = message.document.file_name or "[document]"
-        return ContentType.DOCUMENT, message.document.file_id, message.caption or name
-    if message.voice:
-        return ContentType.VOICE, message.voice.file_id, message.caption or "[voice message]"
-    if message.video:
-        return ContentType.VIDEO, message.video.file_id, message.caption or "[video]"
-    if message.audio:
-        return ContentType.OTHER, message.audio.file_id, message.caption or "[audio]"
-    if message.sticker:
-        return ContentType.STICKER, message.sticker.file_id, "[sticker]"
-    return ContentType.OTHER, None, "[attachment]"
-
-
-@router.message(StateFilter(None), F.photo | F.document | F.voice | F.video | F.audio | F.sticker)
-async def on_media(
-    message: Message,
-    state: FSMContext,
-    session: AsyncSession,
-    user: User,
-    lang: str,
-    bot: Bot,
-    within_hours: bool = True,
-) -> None:
-    await state.clear()
-    content_type, file_id, label = _extract_media(message)
-
-    active = await tickets_service.get_user_tickets(
-        session, user.id, active_only=True, limit=1
-    )
-    if active:
-        ticket = active[0]
-        delivered = await bot_services.forward_customer_message(
-            bot, session, ticket, user, message,
-            content=label, content_type=content_type, file_id=file_id,
-        )
-        if not delivered:
-            await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
+        kind, detail = "photo", "[Photo]"
+    elif message.document:
+        kind, detail = "document", f"[Document: {(message.document.file_name or 'unnamed')}]"
+    elif message.voice:
+        kind, detail = "voice", "[Voice message]"
+    elif message.video:
+        kind, detail = "video", "[Video]"
+    elif message.audio:
+        kind, detail = "audio", "[Audio]"
+    elif message.animation:
+        kind, detail = "animation", "[Animation]"
     else:
-        if await _latest_ticket_is_closed(session, user):
-            await message.answer(t("new_request_prompt", lang), reply_markup=main_menu(lang))
-            return
-        classification = await bot_services.classify_message(label, lang)
-        ticket = await bot_services.open_ticket(
-            session,
-            user,
-            subject=bot_services.short_subject(label, "Attachment"),
-            text=label,
-            classification=classification,
-            content_type=content_type,
-            file_id=file_id,
-        )
-        await bot_services.notify_admins_new_ticket(session, ticket, user)
-        target_group = (settings.urgent_group_id or settings.support_group_id) if ticket.is_urgent else settings.support_group_id
-        await bot_services.post_ticket_to_group(
-            bot, session, ticket, user, target_group, label
-        )
-
-    await message.answer(
-        t("media_received", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
+        kind, detail = "sticker", "[Sticker]"
+    content = message.caption or detail
+    await audit_service.log_action(
+        session, action="customer.attachment", actor_type="user",
+        actor_id=message.from_user.id if message.from_user else user.telegram_id,
+        entity_type="telegram_message", entity_id=message.message_id,
+        extra=_message_audit_metadata(message, user, content, kind),
     )
+    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language))
 
 
-# ───────────────────────────────────────────────────────── free-text fallback
 @router.message(StateFilter(None), F.text)
-async def on_free_text(
-    message: Message,
-    state: FSMContext,
-    session: AsyncSession,
-    user: User,
-    lang: str,
-    bot: Bot,
-    within_hours: bool = True,
-) -> None:
-    text = (message.text or "").strip()
-    if not text:
+async def on_free_text_audit(message: Message, session: AsyncSession, user: User) -> None:
+    """Record ordinary customer text privately; no AI answer or group notification."""
+    content = (message.text or "").strip()
+    if not content or content.startswith("/"):
         return
-    if text.startswith("/"):
-        await message.answer(t("help", lang), reply_markup=main_menu(lang))
-        return
-    active = await tickets_service.get_user_tickets(
-        session, user.id, active_only=True, limit=1
+    await audit_service.log_action(
+        session, action="customer.message", actor_type="user",
+        actor_id=message.from_user.id if message.from_user else user.telegram_id,
+        entity_type="telegram_message", entity_id=message.message_id,
+        extra=_message_audit_metadata(message, user, content, "text"),
     )
-    if active:
-        ticket = active[0]
-        delivered = await bot_services.forward_customer_message(
-            bot, session, ticket, user, message, content=text,
-            content_type=ContentType.TEXT,
-        )
-        if not delivered:
-            await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
-        return
-    # نامەی ئاسایی دوای داخستنی دوا تیکێت نابێت خۆکارانە تیکێتی نوێ دروست بکات.
-    # بۆ داواکاریی نوێ، کڕیار دەبێت لە پێڕستەوە پرسیار یان پشتگیری بەپەلە هەڵبژێرێت.
-    if await _latest_ticket_is_closed(session, user):
-        await message.answer(t("new_request_prompt", lang), reply_markup=main_menu(lang))
-        return
-    await bot_services.handle_question(
-        bot, message, session, user, lang, text, within_hours=within_hours
-    )
+    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language))
 
 
 __all__ = ["router"]
