@@ -190,6 +190,7 @@ async def handle_question(
     lang: str,
     text: str,
     *,
+    subject: Optional[str] = None,
     within_hours: bool = True,
 ) -> None:
     """پرسیار وەڵام بدەرەوە، یان بۆ تیمی پشتگیری تیکێت دروست بکە."""
@@ -212,7 +213,7 @@ async def handle_question(
     ticket = await open_ticket(
         session,
         user,
-        subject=short_subject(text),
+        subject=(subject or short_subject(text))[:255],
         text=text,
         classification=classification,
     )
