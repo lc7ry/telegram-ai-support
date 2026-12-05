@@ -74,7 +74,7 @@ async def my_tickets(
         session, user.id, active_only=True, limit=10
     )
     if not tickets:
-        await message.answer(t("my_tickets_empty", lang), reply_markup=main_menu(lang))
+        await message.answer(t("my_tickets_empty", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
         return
     await message.answer(
         t("my_tickets_title", lang), reply_markup=tickets_keyboard(tickets, lang)
@@ -121,7 +121,7 @@ async def check_status_start(message: Message, state: FSMContext, lang: str) -> 
 @router.message(CheckStatus.waiting, F.text.in_(variants("btn_cancel")))
 async def check_status_cancel(message: Message, state: FSMContext, lang: str) -> None:
     await state.clear()
-    await message.answer(t("cancelled", lang), reply_markup=main_menu(lang))
+    await message.answer(t("cancelled", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
 
 
 @router.message(CheckStatus.waiting, F.text)
@@ -133,10 +133,10 @@ async def check_status_process(
     ticket = await tickets_service.get_ticket_by_ref(session, ref)
     if ticket is None or ticket.user_id != user.id:
         await message.answer(
-            t("check_status_not_found", lang), reply_markup=main_menu(lang)
+            t("check_status_not_found", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id)))
         )
         return
-    await message.answer(_fmt_ticket(ticket, lang), reply_markup=main_menu(lang))
+    await message.answer(_fmt_ticket(ticket, lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
 
 
 # ───────────────────────────────────────────────────────── faq
@@ -152,7 +152,7 @@ async def faq_list(message: Message, session: AsyncSession, lang: str) -> None:
         )
     ).all()
     if not entries:
-        await message.answer(t("faq_empty", lang), reply_markup=main_menu(lang))
+        await message.answer(t("faq_empty", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
         return
     await message.answer(t("faq_title", lang), reply_markup=faq_keyboard(entries, lang))
 
@@ -212,7 +212,7 @@ async def on_csat(
 @router.message(CustomerFeedbackState.waiting_comment, Command("skip"))
 async def skip_feedback_comment(message: Message, state: FSMContext, lang: str) -> None:
     await state.clear()
-    await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+    await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
 
 
 @router.message(CustomerFeedbackState.waiting_comment, F.text)
@@ -224,21 +224,21 @@ async def save_feedback_comment(
     comment = (message.text or "").strip()
     await state.clear()
     if not ticket_id or not comment:
-        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
         return
     ticket = await tickets_service.get_ticket(session, int(ticket_id))
     if ticket is None or ticket.user_id != user.id:
-        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
         return
     feedback = await session.scalar(
         select(CustomerFeedback).where(CustomerFeedback.ticket_id == ticket.id)
     )
     if feedback is None:
-        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang))
+        await message.answer(t("csat_comment_skipped", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
         return
     feedback.comment = comment[:2000]
     await session.flush()
-    await message.answer(t("csat_comment_saved", lang), reply_markup=main_menu(lang))
+    await message.answer(t("csat_comment_saved", lang), reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))))
 
 
 # ───────────────────────────────────────────────────────── attachments
@@ -307,7 +307,7 @@ async def on_media_audit(message: Message, session: AsyncSession, user: User, bo
         entity_type="telegram_message", entity_id=message.message_id,
         extra=_message_audit_metadata(message, user, content, kind),
     )
-    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language))
+    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language, is_admin=settings.is_admin(user.telegram_id)))
 
 
 @router.message(StateFilter(None), F.text)
@@ -330,7 +330,7 @@ async def on_free_text_audit(message: Message, session: AsyncSession, user: User
         entity_type="telegram_message", entity_id=message.message_id,
         extra=_message_audit_metadata(message, user, content, "text"),
     )
-    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language))
+    await message.answer(t("audit_message_received", user.language), reply_markup=main_menu(user.language, is_admin=settings.is_admin(user.telegram_id)))
 
 
 __all__ = ["router"]
