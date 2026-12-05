@@ -16,13 +16,19 @@ from database.models import User
 router = Router(name="urgent")
 
 
-def _subject(text: str) -> str:
-    cleaned = " ".join((text or "").split())
-    return cleaned[:80] or "Urgent request"
-
-
 @router.message(F.text.in_(variants("btn_urgent")), StateFilter(None))
 async def urgent_start(message: Message, state: FSMContext, lang: str) -> None:
+    await state.set_state(UrgentSupport.subject)
+    await message.answer(t("subject_prompt", lang), reply_markup=cancel_menu(lang))
+
+
+@router.message(UrgentSupport.subject, F.text)
+async def urgent_subject(message: Message, state: FSMContext, lang: str) -> None:
+    subject = " ".join((message.text or "").split())
+    if not subject:
+        await message.answer(t("subject_empty", lang))
+        return
+    await state.update_data(ticket_subject=subject[:255])
     await state.set_state(UrgentSupport.waiting)
     await message.answer(t("urgent_prompt", lang), reply_markup=cancel_menu(lang))
 
@@ -46,13 +52,15 @@ async def urgent_process(
     if not text:
         await message.answer(t("urgent_prompt", lang))
         return
+    data = await state.get_data()
+    subject = (data.get("ticket_subject") or bot_services.short_subject(text, "Urgent request"))[:255]
     await state.clear()
 
     classification = await bot_services.classify_message(text, lang)
     ticket = await bot_services.open_ticket(
         session,
         user,
-        subject=_subject(text),
+        subject=subject,
         text=text,
         classification=classification,
         forced_urgent=True,
