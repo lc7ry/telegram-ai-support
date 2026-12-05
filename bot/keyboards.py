@@ -13,10 +13,18 @@ from aiogram.types import (
 from bot.i18n import t
 
 
-def main_menu(lang: str) -> ReplyKeyboardMarkup:
+def main_menu(lang: str, *, is_admin: bool = False) -> ReplyKeyboardMarkup:
     """The customer's persistent main menu."""
     rows = [
         [KeyboardButton(text=t("btn_urgent", lang))],
+        *(
+            [
+                [KeyboardButton(text=t("btn_audit", lang))],
+                [KeyboardButton(text=t("btn_closed_tickets", lang))],
+            ]
+            if is_admin
+            else []
+        ),
         [KeyboardButton(text=t("btn_language", lang))],
     ]
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
