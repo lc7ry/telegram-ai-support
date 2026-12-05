@@ -94,7 +94,7 @@ async def run_bot() -> None:
     finally:
         for task in (notify_task,):
             task.cancel()
-        await asyncio.gather(notify_task, maintenance_task, return_exceptions=True)
+        await asyncio.gather(notify_task, return_exceptions=True)
         await bot.session.close()
         await dispose_engine()
 
