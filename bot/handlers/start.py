@@ -1,6 +1,8 @@
 """Start, help, menu and language handlers."""
 from __future__ import annotations
 
+import unicodedata
+
 from aiogram import F, Router
 from aiogram.filters import Command, StateFilter
 from aiogram.fsm.context import FSMContext
@@ -16,11 +18,36 @@ from database.models import User
 
 router = Router(name="start")
 
+def _normalise_button_text(value: str) -> str:
+    """نیشانە و ئیمۆجییەکان لاببە بۆ ناسینەوەی دەقی دوگمەکان."""
+    return "".join(
+        char for char in value.casefold()
+        if unicodedata.category(char)[0] in {"L", "N"}
+    )
+
+
+def _is_cancel_text(value: str | None) -> bool:
+    if not value:
+        return False
+    wanted = _normalise_button_text(value)
+    return wanted in {
+        _normalise_button_text(variant)
+        for variant in variants("btn_cancel")
+    } or wanted in {"پاشگەزبوونەوە", "هەڵوەشاندنەوە", "cancel", "لغاء"}
+
+
 
 def _is_menu_text(text: str | None) -> bool:
     if not text:
         return False
     return any(text == v for key in ("btn_ask", "btn_urgent", "btn_my_tickets", "btn_status", "btn_faq", "btn_contact", "btn_language", "btn_back", "btn_cancel") for v in variants(key))
+
+
+@router.message(F.text.func(_is_cancel_text))
+async def cancel_any_flow(message: Message, state: FSMContext, lang: str) -> None:
+    # پاشگەزبوونەوە لە هەموو قۆناغێکدا پێش هەر handlerێکی تر جێبەجێ دەبێت.
+    await state.clear()
+    await message.answer(t("cancelled", lang), reply_markup=main_menu(lang))
 
 
 @router.message(Command("start"))
