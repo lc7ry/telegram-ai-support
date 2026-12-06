@@ -11,8 +11,9 @@ from typing import Optional
 
 from aiogram import Bot, F, Router
 from aiogram.filters import Command
-from aiogram.types import CallbackQuery, Message
+from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.services import agents as agents_service
@@ -23,7 +24,7 @@ from backend.services import tickets as tickets_service
 from backend.services import users as users_service
 from bot import services as bot_services
 from bot.filters import IsAdmin, IsAgent
-from bot.i18n import normalize_lang, t
+from bot.i18n import normalize_lang, t, variants
 from config.settings import settings
 from database.models import (
     MessageDirection,
@@ -34,6 +35,7 @@ from database.models import (
     TicketPriority,
     TicketStatus,
     User,
+    AuditLog,
 )
 
 router = Router(name="admin")
