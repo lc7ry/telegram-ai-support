@@ -240,7 +240,46 @@ async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, m
         reason=reason or "customer-marked urgent",
         message=message_text,
     )
-    await alert_group(bot, text, reply_markup=urgent_forward_keyboard(ticket.id, "en"))
+    if not settings.urgent_group_id:
+        logger.error("URGENT_GROUP_ID is not configured; urgent ticket %s was not forwarded", ticket.public_ref)
+        return
+    try:
+        await bot.send_message(
+            settings.urgent_group_id,
+            text,
+            reply_markup=urgent_forward_keyboard(ticket.id, "en"),
+        )
+    except Exception:
+        logger.exception("Could not forward urgent ticket %s to urgent group", ticket.public_ref)
+
+
+async def send_audit_log(
+    bot: Bot,
+    *,
+    action: str,
+    actor_type: str,
+    actor_id: int,
+    entity_type: str = "",
+    entity_id: int | None = None,
+    extra: dict | None = None,
+) -> None:
+    """Send a concise audit event to SUPPORT_GROUP_ID."""
+    if not settings.support_group_id:
+        logger.warning("SUPPORT_GROUP_ID is not configured; audit event %s was not forwarded", action)
+        return
+    details = f"\nEntity: {entity_type} #{entity_id}" if entity_type and entity_id is not None else ""
+    if extra:
+        details += f"\nDetails: {extra}"
+    audit_text = (
+        "🧾 AUDIT LOG"
+        f"\nAction: {action}"
+        f"\nActor: {actor_type} (ID {actor_id})"
+        f"{details}"
+    )
+    try:
+        await bot.send_message(settings.support_group_id, audit_text)
+    except Exception:
+        logger.exception("Could not send audit event %s to support group", action)
 
 
 async def notify_admins_new_ticket(session: AsyncSession, ticket: Ticket, user: User) -> None:
@@ -301,6 +340,7 @@ __all__ = [
     "handle_question",
     "alert_group",
     "forward_urgent",
+    "send_audit_log",
     "notify_admins_new_ticket",
     "deliver_notifications",
     "ACTIVE_STATUSES",
