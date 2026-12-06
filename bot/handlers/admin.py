@@ -93,7 +93,7 @@ async def cmd_myid(message: Message) -> None:
 @router.message(Command("chatid"))
 async def cmd_chatid(message: Message) -> None:
     """Show the current chat ID, useful for configuring group routing."""
-    await message.answer(f"Chat ID: `{message.chat.id}`\\nChat type: {message.chat.type}")
+    await message.answer(f"Chat ID: `{message.chat.id}`\nChat type: {message.chat.type}")
 
 
 @router.message(Command("admin"), IsAgent())
