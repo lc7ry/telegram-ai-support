@@ -32,6 +32,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
     "btn_deposit": {"en": "💰 Deposit", "ar": "💰 إيداع", "ckb": "💰 پارەدان"},
     "btn_new_account": {"en": "🆕 New Account", "ar": "🆕 فتح حساب جديد", "ckb": "🆕 هەژماری نوێ"},
+    "account_kind_deposit": {"en": "deposit", "ar": "إيداع", "ckb": "پارەدان"},
+    "account_kind_new_account": {"en": "new account", "ar": "فتح حساب جديد", "ckb": "هەژماری نوێ"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
     "btn_faq": {"en": "📖 FAQ", "ar": "📖 الأسئلة الشائعة", "ckb": "📖 پرسیارە باوەکان"},
     "btn_contact": {"en": "💬 Contact Support", "ar": "💬 اتصل بالدعم", "ckb": "💬 پەیوەندی بە پشتگیری"},
