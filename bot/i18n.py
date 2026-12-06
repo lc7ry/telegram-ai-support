@@ -28,6 +28,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     },
     "btn_ask": {"en": "❓ Ask a Question", "ar": "❓ اسأل سؤالاً", "ckb": "❓ پرسیار بکە"},
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
+    "btn_deposit": {"en": "💰 Deposit", "ar": "💰 إيداع", "ckb": "💰 پارەدان"},
+    "btn_new_account": {"en": "🆕 New Account", "ar": "🆕 فتح حساب جديد", "ckb": "🆕 هەژماری نوێ"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
     "btn_faq": {"en": "📖 FAQ", "ar": "📖 الأسئلة الشائعة", "ckb": "📖 پرسیارە باوەکان"},
     "btn_contact": {"en": "💬 Contact Support", "ar": "💬 اتصل بالدعم", "ckb": "💬 پەیوەندی بە پشتگیری"},
@@ -92,6 +94,32 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "en": "🚨 Received. Ticket {ref} has been escalated and our team has been alerted. They will contact you here as soon as possible.",
         "ar": "🚨 تم الاستلام. تم تصعيد التذكرة {ref} وتنبيه فريقنا. سيتواصلون معك هنا في أقرب وقت.",
         "ckb": "🚨 وەرگیرا. تیکێتی {ref} بەرزکرایەوە و ئاگاداری تیمەکەمان کرا. بەم زووانە پەیوەندیت پێوە دەکەن.",
+    },
+
+    "account_subject_prompt": {
+        "en": "📝 Please enter a short subject for your request.",
+        "ar": "📝 يرجى إدخال عنوان مختصر لطلبك.",
+        "ckb": "📝 تکایە بابەتێکی کورت بۆ داواکارییەکەت بنووسە.",
+    },
+    "account_details_prompt": {
+        "en": "✍️ Please describe your request. For deposits, include the amount, payment method and transaction reference if available. For a new account, tell us the account type and required details. Never send passwords, OTP codes, or full card/bank credentials.",
+        "ar": "✍️ يرجى شرح طلبك. للإيداع، اذكر المبلغ وطريقة الدفع ورقم العملية إن وجد. لفتح حساب، اذكر نوع الحساب والتفاصيل المطلوبة. لا ترسل كلمات المرور أو رموز OTP أو بيانات البطاقة/الحساب البنكي الكاملة.",
+        "ckb": "✍️ تکایە داواکارییەکەت ڕوون بکەرەوە. بۆ پارەدان، بڕی پارە و شێوازی پارەدان و ژمارەی مامەڵە بنووسە ئەگەر هەتە. بۆ هەژماری نوێ، جۆری هەژمار و زانیارییە پێویستەکان بنووسە. وشەی نهێنی، کۆدی OTP یان زانیاری تەواوی کارتی بانکی مەبنێرە.",
+    },
+    "account_group_unavailable": {
+        "en": "Account and deposit requests are temporarily unavailable. Please contact support.",
+        "ar": "طلبات الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم.",
+        "ckb": "داواکاری هەژمار و پارەدان بۆ ئێستا بەردەست نییە. تکایە پەیوەندی بە پشتگیرییەوە بکە.",
+    },
+    "account_ticket_received": {
+        "en": "✅ Your {kind} request has been registered as ticket {ref}. Our team will contact you here.",
+        "ar": "✅ تم تسجيل طلب {kind} برقم التذكرة {ref}. سيتواصل معك فريقنا هنا.",
+        "ckb": "✅ داواکاری {kind} بە ژمارەی تیکێتی {ref} تۆمارکرا. تیمەکەمان لێرە پەیوەندیت پێوە دەکات.",
+    },
+    "account_delivery_warning": {
+        "en": "Your ticket {ref} was saved, but the team group could not be notified. Please contact support and provide this reference.",
+        "ar": "تم حفظ تذكرتك {ref}، لكن تعذر إشعار مجموعة الفريق. يرجى التواصل مع الدعم وإرسال هذا الرقم.",
+        "ckb": "تیکێتەکەت {ref} پارێزرا، بەڵام نەمانتوانی گرووپی تیم ئاگادار بکەینەوە. تکایە پەیوەندی بە پشتگیرییەوە بکە و ئەم ژمارەیە بدە.",
     },
 
     # ── tickets ────────────────────────────────────────────────────────
