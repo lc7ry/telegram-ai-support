@@ -32,6 +32,8 @@ from database.models import (
 )
 
 router = Router(name="tickets")
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
 
 CLOSED_STATUSES = {TicketStatus.RESOLVED, TicketStatus.CLOSED}
 
