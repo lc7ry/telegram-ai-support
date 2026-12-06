@@ -121,8 +121,8 @@ def _log_startup(args: argparse.Namespace) -> None:
     except Exception:  # pragma: no cover - never block startup
         pass
 
-    pink = "\\033[95m"
-    reset = "\\033[0m"
+    pink = "\033[95m"
+    reset = "\033[0m"
     banner = r"""
  ██████╗██╗  ██╗██╗   ██╗██╗      █████╗
 ██╔════╝██║  ██║██║   ██║██║     ██╔══██╗
