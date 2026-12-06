@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot import services as bot_services
 from bot.i18n import t, variants
-from bot.keyboards import customer_support_menu, main_menu
+from bot.keyboards import cancel_menu, customer_support_menu, main_menu
 from bot.states import AccountRequest
 from config.settings import settings
 from database.models import User
@@ -37,7 +37,14 @@ async def account_option_start(message: Message, state: FSMContext, lang: str) -
     kind = "deposit" if selected in variants("btn_deposit") else "new_account"
     await state.update_data(account_request_kind=kind)
     await state.set_state(AccountRequest.subject)
-    await message.answer(t("account_subject_prompt", lang))
+    await message.answer(t("account_subject_prompt", lang), reply_markup=cancel_menu(lang))
+
+
+@router.message(AccountRequest.subject, F.text.in_(variants("btn_cancel")))
+@router.message(AccountRequest.details, F.text.in_(variants("btn_cancel")))
+async def account_request_cancel(message: Message, state: FSMContext, lang: str) -> None:
+    await state.clear()
+    await message.answer(t("cancelled", lang), reply_markup=customer_support_menu(lang))
 
 
 @router.message(AccountRequest.subject, F.text)
@@ -48,7 +55,7 @@ async def account_request_subject(message: Message, state: FSMContext, lang: str
         return
     await state.update_data(account_request_subject=subject)
     await state.set_state(AccountRequest.details)
-    await message.answer(t("account_details_prompt", lang))
+    await message.answer(t("account_details_prompt", lang), reply_markup=cancel_menu(lang))
 
 
 @router.message(AccountRequest.details, F.text)
@@ -105,13 +112,6 @@ async def account_request_details(
             t("account_delivery_warning", lang, ref=ticket.public_ref),
             reply_markup=customer_support_menu(lang),
         )
-
-
-@router.message(AccountRequest.subject, F.text.in_(variants("btn_cancel")))
-@router.message(AccountRequest.details, F.text.in_(variants("btn_cancel")))
-async def account_request_cancel(message: Message, state: FSMContext, lang: str) -> None:
-    await state.clear()
-    await message.answer(t("cancelled", lang), reply_markup=customer_support_menu(lang))
 
 
 @router.message(F.text.in_(variants("btn_back")), StateFilter(None))
