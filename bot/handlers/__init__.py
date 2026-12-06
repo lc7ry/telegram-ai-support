@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from aiogram import Router
 
-from bot.handlers import admin, diagnostic, start, tickets, urgent
+from bot.handlers import account_requests, admin, diagnostic, start, tickets, urgent
 
 
 def all_routers() -> list[Router]:
@@ -16,8 +16,9 @@ def all_routers() -> list[Router]:
         admin.router,
         start.router,
         urgent.router,
+        account_requests.router,
         tickets.router,
     ]
 
 
-__all__ = ["all_routers", "admin", "diagnostic", "start", "tickets", "urgent"]
+__all__ = ["all_routers", "account_requests", "admin", "diagnostic", "start", "tickets", "urgent"]
