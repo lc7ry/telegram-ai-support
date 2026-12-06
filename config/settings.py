@@ -94,8 +94,9 @@ class Settings(BaseSettings):
 
     # --- Telegram ------------------------------------------------------------
     bot_token: str = ""
-    support_group_id: int = 0
+    support_group_id: int = 0  # Existing Questions / audit-log group
     urgent_group_id: int = 0
+    account_deposit_group_id: int = 0  # New Account + Deposit ticket group
     # ``Optional`` list fields keep the CSV before-validator in charge: pydantic
     # only skips its JSON pre-decoding for union-typed complex fields, so
     # ``ADMIN_IDS=1,2`` and ``ADMIN_IDS=`` both work (and ``[1,2]`` still does).
