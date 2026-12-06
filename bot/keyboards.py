@@ -17,6 +17,7 @@ def main_menu(lang: str) -> ReplyKeyboardMarkup:
     """The customer's persistent main menu."""
     rows = [
         [KeyboardButton(text=t("btn_ask", lang)), KeyboardButton(text=t("btn_urgent", lang))],
+        [KeyboardButton(text=t("btn_deposit", lang)), KeyboardButton(text=t("btn_new_account", lang))],
         [KeyboardButton(text=t("btn_my_tickets", lang)), KeyboardButton(text=t("btn_status", lang))],
         [KeyboardButton(text=t("btn_faq", lang)), KeyboardButton(text=t("btn_contact", lang))],
         [KeyboardButton(text=t("btn_language", lang))],
