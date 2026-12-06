@@ -7,7 +7,8 @@ class AskQuestion(StatesGroup):
 
 
 class UrgentSupport(StatesGroup):
-    waiting = State()
+    subject = State()
+    details = State()
 
 
 class AccountRequest(StatesGroup):
