@@ -15,6 +15,8 @@ from config.settings import settings
 from database.models import User
 
 router = Router(name="start")
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
 
 
 def _is_menu_text(text: str | None) -> bool:
