@@ -61,7 +61,7 @@ async def urgent_process(
     )
     await bot_services.notify_admins_new_ticket(session, ticket, user)
     await bot_services.forward_urgent(
-        bot, ticket, user, reason=ticket.urgency_reason or "", message_text=text
+        bot, session, ticket, user, reason=ticket.urgency_reason or "", message_text=text
     )
 
     await message.answer(
