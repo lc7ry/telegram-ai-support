@@ -466,11 +466,11 @@ async def send_audit_log(
     if not settings.support_group_id:
         logger.warning("SUPPORT_GROUP_ID is not configured; audit event %s was not forwarded", action)
         return
-    details = f"\\nEntity: {entity_type} #{entity_id}" if entity_type and entity_id is not None else ""
+    details = f"\nEntity: {entity_type} #{entity_id}" if entity_type and entity_id is not None else ""
     if extra:
-        details += f"\\nDetails: {extra}"
+        details += f"\nDetails: {extra}"
     try:
-        await bot.send_message(settings.support_group_id, "🧾 AUDIT LOG" + f"\\nAction: {action}\\nActor: {actor_type} (ID {actor_id})" + details)
+        await bot.send_message(settings.support_group_id, "🧾 AUDIT LOG" + f"\nAction: {action}\nActor: {actor_type} (ID {actor_id})" + details)
     except Exception:
         logger.exception("Could not send audit event %s to support group", action)
 
