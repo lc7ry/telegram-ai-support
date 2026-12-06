@@ -17,10 +17,19 @@ def main_menu(lang: str) -> ReplyKeyboardMarkup:
     """The customer's persistent main menu."""
     rows = [
         [KeyboardButton(text=t("btn_ask", lang)), KeyboardButton(text=t("btn_urgent", lang))],
-        [KeyboardButton(text=t("btn_deposit", lang)), KeyboardButton(text=t("btn_new_account", lang))],
+        [KeyboardButton(text=t("btn_customer_support", lang))],
         [KeyboardButton(text=t("btn_my_tickets", lang)), KeyboardButton(text=t("btn_status", lang))],
         [KeyboardButton(text=t("btn_faq", lang)), KeyboardButton(text=t("btn_contact", lang))],
         [KeyboardButton(text=t("btn_language", lang))],
+    ]
+    return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
+
+
+def customer_support_menu(lang: str) -> ReplyKeyboardMarkup:
+    """Account and deposit request submenu."""
+    rows = [
+        [KeyboardButton(text=t("btn_new_account", lang)), KeyboardButton(text=t("btn_deposit", lang))],
+        [KeyboardButton(text=t("btn_back", lang))],
     ]
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
@@ -91,6 +100,7 @@ def _status_value(ticket) -> str:
 
 __all__ = [
     "main_menu",
+    "customer_support_menu",
     "cancel_menu",
     "back_menu",
     "language_keyboard",
