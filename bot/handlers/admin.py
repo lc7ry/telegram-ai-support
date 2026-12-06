@@ -172,6 +172,10 @@ async def cmd_assign(message: Message, session: AsyncSession) -> None:
         entity_id=ticket.id,
         extra={"agent_id": agent.id},
     )
+    await bot_services.send_audit_log(
+        message.bot, action="ticket.assign", actor_type=actor_type, actor_id=actor_id,
+        entity_type="ticket", entity_id=ticket.id, extra={"agent_id": agent.id},
+    )
     await message.answer(t("assign_ok", "en", ref=ticket.public_ref, agent=agent.name))
 
 
@@ -216,6 +220,10 @@ async def cmd_reply(message: Message, session: AsyncSession, bot: Bot) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
+    await bot_services.send_audit_log(
+        message.bot, action="ticket.reply", actor_type=actor_type, actor_id=actor_id,
+        entity_type="ticket", entity_id=ticket.id, extra=None,
+    )
     await message.answer(t("reply_ok", "en", ref=ticket.public_ref))
 
 
@@ -252,6 +260,10 @@ async def cmd_close(message: Message, session: AsyncSession) -> None:
         entity_type="ticket",
         entity_id=ticket.id,
     )
+    await bot_services.send_audit_log(
+        message.bot, action="ticket.close", actor_type=actor_type, actor_id=actor_id,
+        entity_type="ticket", entity_id=ticket.id, extra=None,
+    )
     await message.answer(t("close_ok", "en", ref=ticket.public_ref))
 
 
@@ -277,6 +289,10 @@ async def cmd_reopen(message: Message, session: AsyncSession) -> None:
         actor_id=actor_id,
         entity_type="ticket",
         entity_id=ticket.id,
+    )
+    await bot_services.send_audit_log(
+        message.bot, action="ticket.reopen", actor_type=actor_type, actor_id=actor_id,
+        entity_type="ticket", entity_id=ticket.id, extra=None,
     )
     await message.answer(t("reopen_ok", "en", ref=ticket.public_ref))
 
@@ -401,6 +417,10 @@ async def cmd_ban(message: Message, session: AsyncSession) -> None:
         entity_id=user.id,
         extra={"reason": reason},
     )
+    await bot_services.send_audit_log(
+        message.bot, action="customer.ban", actor_type=actor_type, actor_id=actor_id,
+        entity_type="user", entity_id=user.id, extra={"reason": reason},
+    )
     await message.answer(t("ban_ok", "en", who=user.display_name))
 
 
@@ -423,6 +443,10 @@ async def cmd_unban(message: Message, session: AsyncSession) -> None:
         actor_id=actor_id,
         entity_type="user",
         entity_id=user.id,
+    )
+    await bot_services.send_audit_log(
+        message.bot, action="customer.unban", actor_type=actor_type, actor_id=actor_id,
+        entity_type="user", entity_id=user.id, extra=None,
     )
     await message.answer(t("unban_ok", "en", who=user.display_name))
 
@@ -457,6 +481,10 @@ async def cmd_broadcast(message: Message, session: AsyncSession) -> None:
         actor_type=actor_type,
         actor_id=actor_id,
         extra={"recipients": sent},
+    )
+    await bot_services.send_audit_log(
+        message.bot, action="broadcast.send", actor_type=actor_type, actor_id=actor_id,
+        entity_type="", entity_id=None, extra={"recipients": sent},
     )
     await message.answer(t("broadcast_ok", "en", count=sent))
 
@@ -521,6 +549,10 @@ async def on_take_ownership(
         entity_type="ticket",
         entity_id=ticket.id,
         extra={"agent_id": agent.id},
+    )
+    await bot_services.send_audit_log(
+        callback.bot, action="ticket.take", actor_type="agent", actor_id=tg.id,
+        entity_type="ticket", entity_id=ticket.id, extra={"agent_id": agent.id},
     )
     await callback.answer(t("owner_taken", "en", agent=agent.name))
     try:
