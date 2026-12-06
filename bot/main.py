@@ -22,7 +22,8 @@ from bot.middlewares import (
 )
 from config.logging_setup import configure_logging
 from config.settings import settings
-from database.session import dispose_engine, session_scope
+from database.session import dispose_engine, engine, session_scope
+from database.models import TicketTelegramThread
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +76,10 @@ async def run_bot() -> None:
         raise RuntimeError(
             "BOT_TOKEN is not set. Add it to your .env file before starting the bot."
         )
+
+    # Create the topic mapping table safely on existing deployments.
+    async with engine.begin() as conn:
+        await conn.run_sync(lambda sync_conn: TicketTelegramThread.__table__.create(sync_conn, checkfirst=True))
 
     await _warm_settings()
 
