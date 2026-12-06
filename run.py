@@ -112,7 +112,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _log_startup(args: argparse.Namespace) -> None:
-    """Log what is actually running — makes a stale deploy obvious in host logs."""
+    """Log startup details and the pink CHULA terminal banner."""
     try:
         from config.settings import settings
 
@@ -120,6 +120,18 @@ def _log_startup(args: argparse.Namespace) -> None:
         print(f"[startup] command={args.command} db_driver={driver} app_env={settings.app_env}")
     except Exception:  # pragma: no cover - never block startup
         pass
+
+    pink = "\\033[95m"
+    reset = "\\033[0m"
+    banner = r"""
+ ██████╗██╗  ██╗██╗   ██╗██╗      █████╗
+██╔════╝██║  ██║██║   ██║██║     ██╔══██╗
+██║     ███████║██║   ██║██║     ███████║
+██║     ██╔══██║██║   ██║██║     ██╔══██║
+╚██████╗██║  ██║╚████╔╝███████╗██║  ██║
+ ╚═════╝╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═╝
+"""
+    print(f"{pink}{banner}{reset}")
 
 
 def main(argv: list[str] | None = None) -> int:
