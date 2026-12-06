@@ -30,6 +30,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "btn_audit": {"en": "🧾 Audit Log", "ar": "🧾 سجل التدقيق", "ckb": "🧾 تۆماری چاودێری"},
     "btn_closed_tickets": {"en": "📁 Closed Tickets", "ar": "📁 التذاكر المغلقة", "ckb": "📁 تیکێتە داخراوەکان"},
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
+    "btn_deposit": {"en": "💰 Deposit", "ar": "💰 إيداع", "ckb": "💰 پارەدان"},
+    "btn_new_account": {"en": "🆕 New Account", "ar": "🆕 فتح حساب جديد", "ckb": "🆕 هەژماری نوێ"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
     "btn_faq": {"en": "📖 FAQ", "ar": "📖 الأسئلة الشائعة", "ckb": "📖 پرسیارە باوەکان"},
     "btn_contact": {"en": "💬 Contact Support", "ar": "💬 اتصل بالدعم", "ckb": "💬 پەیوەندی بە پشتگیری"},
@@ -110,6 +112,27 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "en": "🚨 Received. Ticket {ref} has been escalated and our team has been alerted. They will contact you here as soon as possible.",
         "ar": "🚨 تم الاستلام. تم تصعيد التذكرة {ref} وتنبيه فريقنا. سيتواصلون معك هنا في أقرب وقت.",
         "ckb": "🚨 وەرگیرا. تیکێتی {ref} بەرزکرایەوە و ئاگاداری تیمەکەمان کرا. بەم زووانە پەیوەندیت پێوە دەکەن.",
+    },
+
+    "account_subject_prompt": {
+        "en": "📝 Enter a short subject for your request.",
+        "ar": "📝 أدخل عنواناً مختصراً لطلبك.",
+        "ckb": "📝 بابەتێکی کورت بۆ داواکارییەکەت بنووسە.",
+    },
+    "account_details_prompt": {
+        "en": "✍️ Describe what you need. For deposits, include the amount, payment method and transaction reference if available. For a new account, include the account type and the information our team needs. Never send passwords, one-time codes (OTP), or full card/bank credentials.",
+        "ar": "✍️ اشرح ما تحتاجه. للإيداع، اذكر المبلغ وطريقة الدفع ورقم العملية إن وجد. لفتح حساب، اذكر نوع الحساب والمعلومات اللازمة. لا ترسل كلمة المرور أو رموز التحقق لمرة واحدة أو بيانات البطاقة/الحساب البنكي الكاملة أبداً.",
+        "ckb": "✍️ پێویستەکەت ڕوون بکەرەوە. بۆ پارەدان، بڕی پارە و شێوازی پارەدان و ژمارەی مامەڵە بنووسە ئەگەر هەتە. بۆ هەژماری نوێ، جۆری هەژمار و زانیارییە پێویستەکان بنووسە. هەرگیز وشەی نهێنی، کۆدی OTP، یان زانیاری تەواوی کارتی بانکی مەبنێرە.",
+    },
+    "account_group_unavailable": {
+        "en": "Account and deposit requests are temporarily unavailable. Please contact support.",
+        "ar": "طلبات فتح الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم.",
+        "ckb": "داواکاری هەژمار و پارەدان بۆ ئێستا بەردەست نییە. تکایە پەیوەندی بە پشتگیرییەوە بکە.",
+    },
+    "account_ticket_received": {
+        "en": "✅ Your {kind} request has been registered as ticket {ref}. Our team will contact you here.",
+        "ar": "✅ تم تسجيل طلب {kind} برقم التذكرة {ref}. سيتواصل معك فريقنا هنا.",
+        "ckb": "✅ داواکاری {kind} بە ژمارەی تیکێتی {ref} تۆمارکرا. تیمەکەمان لێرە پەیوەندیت پێوە دەکات.",
     },
 
     # ── tickets ────────────────────────────────────────────────────────
