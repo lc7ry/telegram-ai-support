@@ -79,6 +79,23 @@ def _parse_status(value: str) -> Optional[TicketStatus]:
 
 
 # ───────────────────────────────────────────────────────── help / stats
+
+# ───────────────────────────────────────────────────────────── diagnostics
+@router.message(Command("myid"))
+async def cmd_myid(message: Message) -> None:
+    """Show the sender's Telegram user ID in private chats and groups."""
+    if message.from_user is None:
+        await message.answer("Your Telegram user ID is unavailable for this message.")
+        return
+    await message.answer(f"Your Telegram ID: `{message.from_user.id}`")
+
+
+@router.message(Command("chatid"))
+async def cmd_chatid(message: Message) -> None:
+    """Show the current chat ID, useful for configuring group routing."""
+    await message.answer(f"Chat ID: `{message.chat.id}`\\nChat type: {message.chat.type}")
+
+
 @router.message(Command("admin"), IsAgent())
 async def cmd_admin(message: Message) -> None:
     await message.answer(t("admin_help", "en"))
