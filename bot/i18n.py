@@ -90,9 +90,19 @@ _STRINGS: Dict[str, Dict[str, str]] = {
 
     # ── urgent ─────────────────────────────────────────────────────────
     "urgent_prompt": {
-        "en": "🚨 Please describe the urgent issue in one message. A human agent will be alerted immediately.",
-        "ar": "🚨 يرجى وصف المشكلة العاجلة في رسالة واحدة. سيتم تنبيه موظف فوراً.",
-        "ckb": "🚨 تکایە کێشە بەپەلەکە لە یەک نامەدا باس بکە. دەستبەجێ ئاگاداری کارمەند دەکرێت.",
+        "en": "🚨 Let's create your urgent support ticket.",
+        "ar": "🚨 لنقم بإنشاء تذكرة دعم عاجلة.",
+        "ckb": "🚨 با تیکێتێکی پشتگیری بەپەلە دروست بکەین.",
+    },
+    "urgent_subject_prompt": {
+        "en": "📝 First, enter a short subject for your urgent ticket.",
+        "ar": "📝 أولاً، أدخل عنواناً مختصراً للتذكرة العاجلة.",
+        "ckb": "📝 سەرەتا بابەتێکی کورت بۆ تیکێتە بەپەلەکەت بنووسە.",
+    },
+    "urgent_details_prompt": {
+        "en": "✍️ Now describe the urgent issue in detail. A human agent will be alerted immediately.",
+        "ar": "✍️ الآن اشرح المشكلة العاجلة بالتفصيل. سيتم تنبيه موظف فوراً.",
+        "ckb": "✍️ ئێستا کێشە بەپەلەکە بە وردی ڕوون بکەرەوە. دەستبەجێ ئاگاداری کارمەند دەکرێت.",
     },
     "urgent_received": {
         "en": "🚨 Received. Ticket {ref} has been escalated and our team has been alerted. They will contact you here as soon as possible.",
