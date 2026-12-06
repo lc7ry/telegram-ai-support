@@ -235,7 +235,7 @@ async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, m
         ref=ticket.public_ref,
         name=user.display_name,
         tg=user.telegram_id,
-        lang=user.language,
+        customer_language=user.language,
         priority=ticket.priority.value,
         reason=reason or "customer-marked urgent",
         message=message_text,
