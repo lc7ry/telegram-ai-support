@@ -13,13 +13,19 @@ from aiogram.types import (
 from bot.i18n import t
 
 
-def main_menu(lang: str) -> ReplyKeyboardMarkup:
-    """The customer's persistent main menu."""
+def main_menu(lang: str, *, is_admin: bool = False) -> ReplyKeyboardMarkup:
+    """The current customer menu, with restricted tools shown only to admins."""
     rows = [
-        [KeyboardButton(text=t("btn_ask", lang)), KeyboardButton(text=t("btn_urgent", lang))],
+        [KeyboardButton(text=t("btn_urgent", lang))],
         [KeyboardButton(text=t("btn_customer_support", lang))],
-        [KeyboardButton(text=t("btn_my_tickets", lang)), KeyboardButton(text=t("btn_status", lang))],
-        [KeyboardButton(text=t("btn_faq", lang)), KeyboardButton(text=t("btn_contact", lang))],
+        *(
+            [
+                [KeyboardButton(text=t("btn_audit", lang))],
+                [KeyboardButton(text=t("btn_closed_tickets", lang))],
+            ]
+            if is_admin
+            else []
+        ),
         [KeyboardButton(text=t("btn_language", lang))],
     ]
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
