@@ -14,6 +14,8 @@ from bot.states import AskQuestion
 from database.models import User
 
 router = Router(name="support")
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
 
 
 @router.message(F.text.in_(variants("btn_ask")), StateFilter(None))
