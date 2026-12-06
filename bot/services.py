@@ -5,10 +5,14 @@ commits — the caller's ``session_scope`` (opened by the DB middleware) does.
 """
 from __future__ import annotations
 
+import logging
+from html import escape
 from typing import Optional
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import Message
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ai.assistant import answer_question
@@ -30,6 +34,7 @@ from database.models import (
     TicketPriority,
     TicketStatus,
     User,
+    TicketTelegramThread,
 )
 from database.session import session_scope
 
@@ -39,6 +44,9 @@ _PRIORITY_MAP = {
     "normal": TicketPriority.NORMAL,
     "low": TicketPriority.LOW,
 }
+
+logger = logging.getLogger(__name__)
+
 
 ACTIVE_STATUSES = {
     TicketStatus.OPEN,
@@ -182,17 +190,20 @@ async def handle_question(
     lang: str,
     text: str,
     *,
+    subject: Optional[str] = None,
     within_hours: bool = True,
 ) -> None:
-    """Answer from the knowledge base, or escalate to a human with a ticket.
-
-    This is the single implementation of the "Ask a Question" flow, shared by
-    the menu button and the free-text fallback handler.
-    """
+    """پرسیار وەڵام بدەرەوە، یان بۆ تیمی پشتگیری تیکێت دروست بکە."""
     await message.answer(t("ask_processing", lang))
-    result = await answer_question(session, text, lang)
 
-    if result.answered:
+    # ئەگەر سیستەمی زانیاری هەڵەی تێدا بوو، پرسیارەکە بەبێ وەڵام مەهێڵەوە.
+    try:
+        result = await answer_question(session, text, lang)
+    except Exception:
+        logger.exception("هەڵە لە وەڵامدانی پرسیاری کڕیار")
+        result = None
+
+    if result is not None and result.answered:
         await message.answer(
             t("ask_answered", lang, answer=result.answer), reply_markup=main_menu(lang)
         )
@@ -202,85 +213,266 @@ async def handle_question(
     ticket = await open_ticket(
         session,
         user,
-        subject=short_subject(text),
+        subject=(subject or short_subject(text))[:255],
         text=text,
         classification=classification,
     )
-    await notify_admins_new_ticket(session, ticket, user)
-    await alert_group(
-        bot, f"🎫 New ticket {ticket.public_ref} — {user.display_name}: {ticket.subject}"
-    )
+
+    # ئاگادارکردنەوەی داشبۆرد نابێت وەڵامی کڕیار ڕابگرێت.
+    try:
+        await notify_admins_new_ticket(session, ticket, user)
+    except Exception:
+        logger.exception("نەتوانرا ئاگادارکردنەوەی تیکێت تۆمار بکرێت")
+
+    group_id = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+    delivered = await post_ticket_to_group(bot, session, ticket, user, group_id, text)
+
     await message.answer(
         t("ask_escalated", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
     )
+    if not delivered:
+        await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
     if not within_hours:
         await message.answer(t("outside_hours", lang))
 
 
-# ───────────────────────────────────────────────────────────── staff alerts
-async def alert_group(bot: Bot, text: str, *, reply_markup=None) -> None:
-    """Best-effort message to the private support group."""
-    if not settings.support_group_id:
+# ───────────────────────────────────────────────────────────── live Telegram conversations
+async def get_ticket_thread(session: AsyncSession, ticket_id: int) -> Optional[TicketTelegramThread]:
+    return await session.scalar(
+        select(TicketTelegramThread).where(TicketTelegramThread.ticket_id == ticket_id)
+    )
+
+
+async def get_thread_ticket(
+    session: AsyncSession, chat_id: int, message_thread_id: int
+) -> Optional[TicketTelegramThread]:
+    return await session.scalar(
+        select(TicketTelegramThread).where(
+            TicketTelegramThread.chat_id == chat_id,
+            TicketTelegramThread.message_thread_id == message_thread_id,
+        )
+    )
+
+
+async def post_ticket_audit(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    text: str,
+) -> None:
+    """Post all audit/notification lines only to the general Questions group."""
+    target = settings.support_group_id
+    if not target:
+        logger.warning("Audit entry not sent: SUPPORT_GROUP_ID (Questions audit group) is not configured.")
         return
     try:
-        await bot.send_message(settings.support_group_id, text, reply_markup=reply_markup)
-    except Exception:  # noqa: BLE001 - group may be unset/misconfigured
-        pass
+        await bot.send_message(chat_id=target, text=text)
+    except Exception:
+        logger.exception("Could not post audit entry for ticket %s to Questions group %s", ticket.public_ref, target)
 
 
-async def forward_urgent(bot: Bot, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
+async def post_ticket_to_group(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    user: User,
+    group_id: int,
+    initial_message: str = "",
+) -> bool:
+    """تیکێت لە گرووپی دروست و تاپیکی تایبەتی خۆیدا پیشان بدە."""
+    existing = await get_ticket_thread(session, ticket.id)
+    if existing is None and not group_id:
+        logger.error("گرووپی پشتگیری بۆ تیکێتی %s دیاری نەکراوە.", ticket.public_ref)
+        return False
+
+    customer_label = f"@{user.username}" if user.username else user.display_name
+    urgency_icon = "🚨" if ticket.is_urgent else "🎫"
+    priority_icon = "🔴" if ticket.priority in {TicketPriority.CRITICAL, TicketPriority.HIGH} else "🟢"
+    card = (
+        f"{urgency_icon} <b>تیکێتی نوێ · {escape(ticket.public_ref)}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"👤 <b>کڕیار:</b> {escape(customer_label)}\n"
+        f"🆔 <b>ناسنامە:</b> <code>{user.telegram_id}</code>\n"
+        f"{priority_icon} <b>پێشینە:</b> {escape(ticket.priority.value)}\n"
+        f"📝 <b>بابەت:</b> {escape(ticket.subject)}\n"
+        f"━━━━━━━━━━━━━━━━━━\n"
+        f"{escape((initial_message or ticket.subject)[:2500])}"
+    )
+    keyboard = urgent_forward_keyboard(ticket.id, "ckb")
+
+    # تاپیکی کۆن لە گرووپی خۆی دەمێنێتەوە؛ ژمارەی تاپیک لە گرووپی نوێ بەکارمەهێنە.
+    if existing is not None:
+        try:
+            await bot.send_message(
+                existing.chat_id,
+                card,
+                message_thread_id=existing.message_thread_id,
+                reply_markup=keyboard,
+                parse_mode="HTML",
+            )
+            return True
+        except Exception:
+            logger.exception("ناردنی نامە بۆ تاپیکی کۆنی %s سەرکەوتوو نەبوو؛ هیچ نامەیەک لە گرووپی سەرەکی نانێردرێت", ticket.public_ref)
+            return False
+
+    try:
+        topic = await bot.create_forum_topic(
+            chat_id=group_id,
+            name=f"{urgency_icon} {ticket.public_ref} · {ticket.subject[:45]}",
+        )
+        thread = TicketTelegramThread(
+            ticket_id=ticket.id,
+            chat_id=group_id,
+            message_thread_id=topic.message_thread_id,
+        )
+        session.add(thread)
+        await session.flush()
+        await bot.send_message(
+            group_id,
+            card,
+            message_thread_id=topic.message_thread_id,
+            reply_markup=keyboard,
+            parse_mode="HTML",
+        )
+        logger.info("تاپیکی %s بۆ تیکێتی %s دروستکرا", topic.message_thread_id, ticket.public_ref)
+        await post_ticket_audit(
+            bot,
+            session,
+            ticket,
+            f"🆕 تیکێتی نوێ: {ticket.public_ref} | کڕیار: {customer_label} | بابەت: {ticket.subject}",
+        )
+        return True
+    except Exception:
+        logger.exception("دروستکردنی تاپیک بۆ %s سەرکەوتوو نەبوو؛ بە مەبەست هیچ نامەیەک لە گرووپی سەرەکی نانێردرێت", ticket.public_ref)
+        return False
+
+
+async def forward_customer_message(
+    bot: Bot,
+    session: AsyncSession,
+    ticket: Ticket,
+    user: User,
+    source_message: Message,
+    *,
+    content: str,
+    content_type: ContentType = ContentType.TEXT,
+    file_id: Optional[str] = None,
+) -> bool:
+    """Store a customer follow-up and copy it into the ticket's staff topic."""
+    thread = await get_ticket_thread(session, ticket.id)
+    if thread is None:
+        group_id = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+        await post_ticket_to_group(bot, session, ticket, user, group_id, content)
+        thread = await get_ticket_thread(session, ticket.id)
+    if thread is None:
+        return False
+    await tickets_service.add_message(
+        session, ticket, direction=MessageDirection.INBOUND,
+        sender_type=SenderType.CUSTOMER, content=content,
+        content_type=content_type, file_id=file_id, user_id=user.id,
+        telegram_message_id=source_message.message_id,
+    )
+    if ticket.status == TicketStatus.WAITING_CUSTOMER:
+        await tickets_service.change_status(
+            session, ticket, TicketStatus.ASSIGNED, note="Customer replied in live conversation"
+        )
+    try:
+        await bot.copy_message(
+            chat_id=thread.chat_id,
+            from_chat_id=source_message.chat.id,
+            message_id=source_message.message_id,
+            message_thread_id=thread.message_thread_id,
+        )
+        return True
+    except TelegramBadRequest as exc:
+        # ئەگەر تاپیک سڕدرابێتەوە، تاپیکی نوێ دروست بکە و نامەکە لەدەست مەدە.
+        if "message thread not found" not in str(exc).lower():
+            logger.exception("ناردنی نامەی کڕیار بۆ تیکێتی %s سەرکەوتوو نەبوو", ticket.public_ref)
+            return False
+
+        logger.warning(
+            "تاپیکی تیکێتی %s نەدۆزرایەوە؛ تاپیکی نوێ دروست دەکرێت",
+            ticket.public_ref,
+        )
+        group_id = thread.chat_id
+        await session.delete(thread)
+        await session.flush()
+
+        await post_ticket_to_group(bot, session, ticket, user, group_id, content)
+        replacement = await get_ticket_thread(session, ticket.id)
+        try:
+            if replacement is not None:
+                await bot.copy_message(
+                    chat_id=replacement.chat_id,
+                    from_chat_id=source_message.chat.id,
+                    message_id=source_message.message_id,
+                    message_thread_id=replacement.message_thread_id,
+                )
+            else:
+                # گرووپەکە ئەگەر تاپیک پشتگیری نەکات، نامەکە لە گرووپی سەرەکی بنێرە.
+                await bot.copy_message(
+                    chat_id=group_id,
+                    from_chat_id=source_message.chat.id,
+                    message_id=source_message.message_id,
+                )
+            return True
+        except Exception:
+            logger.exception(
+                "نەتوانرا نامەی کڕیار دوای نوێکردنەوەی تاپیک بنێردرێت؛ تیکێت %s",
+                ticket.public_ref,
+            )
+            return False
+
+
+# ───────────────────────────────────────────────────────────── staff alerts
+async def alert_group(
+    bot: Bot, text: str, *, reply_markup=None, group_id: Optional[int] = None
+) -> None:
+    """Send a staff alert to the selected group and log delivery failures."""
+    target_group_id = group_id or settings.support_group_id
+    if not target_group_id:
+        logger.warning("Support alert not sent: no group ID is configured.")
+        return
+    try:
+        await bot.send_message(target_group_id, text, reply_markup=reply_markup)
+        logger.info("Support alert delivered to group %s", target_group_id)
+    except Exception:  # noqa: BLE001 - keep bot processing other updates
+        logger.exception("Could not deliver support alert to group %s", target_group_id)
+
+
+async def forward_urgent(bot: Bot, session: AsyncSession, ticket: Ticket, user: User, *, reason: str, message_text: str = "") -> None:
     text = t(
         "urgent_forward",
-        "en",
+        "ckb",
         ref=ticket.public_ref,
         name=user.display_name,
         tg=user.telegram_id,
-        customer_language=user.language,
+        user_language="کوردی",
         priority=ticket.priority.value,
-        reason=reason or "customer-marked urgent",
+        reason=reason or "داواکاری بەپەلە",
         message=message_text,
     )
-    if not settings.urgent_group_id:
-        logger.error("URGENT_GROUP_ID is not configured; urgent ticket %s was not forwarded", ticket.public_ref)
-        return
-    try:
-        await bot.send_message(
-            settings.urgent_group_id,
-            text,
-            reply_markup=urgent_forward_keyboard(ticket.id, "en"),
-        )
-    except Exception:
-        logger.exception("Could not forward urgent ticket %s to urgent group", ticket.public_ref)
+    await post_ticket_to_group(
+        bot, session, ticket, user, settings.urgent_group_id, message_text
+    )
+
 
 
 async def send_audit_log(
-    bot: Bot,
-    *,
-    action: str,
-    actor_type: str,
-    actor_id: int,
-    entity_type: str = "",
-    entity_id: int | None = None,
-    extra: dict | None = None,
+    bot: Bot, *, action: str, actor_type: str, actor_id: int,
+    entity_type: str = "", entity_id: int | None = None, extra: dict | None = None,
 ) -> None:
-    """Send a concise audit event to SUPPORT_GROUP_ID."""
+    """Send staff audit events to SUPPORT_GROUP_ID, never to the urgent group."""
     if not settings.support_group_id:
         logger.warning("SUPPORT_GROUP_ID is not configured; audit event %s was not forwarded", action)
         return
-    details = f"\nEntity: {entity_type} #{entity_id}" if entity_type and entity_id is not None else ""
+    details = f"\\nEntity: {entity_type} #{entity_id}" if entity_type and entity_id is not None else ""
     if extra:
-        details += f"\nDetails: {extra}"
-    audit_text = (
-        "🧾 AUDIT LOG"
-        f"\nAction: {action}"
-        f"\nActor: {actor_type} (ID {actor_id})"
-        f"{details}"
-    )
+        details += f"\\nDetails: {extra}"
     try:
-        await bot.send_message(settings.support_group_id, audit_text)
+        await bot.send_message(settings.support_group_id, "🧾 AUDIT LOG" + f"\\nAction: {action}\\nActor: {actor_type} (ID {actor_id})" + details)
     except Exception:
         logger.exception("Could not send audit event %s to support group", action)
-
 
 async def notify_admins_new_ticket(session: AsyncSession, ticket: Ticket, user: User) -> None:
     """Queue a dashboard/telegram notification for each configured admin."""
@@ -304,6 +496,11 @@ async def deliver_notifications(bot: Bot, *, limit: int = 50) -> int:
             session, channel=NotificationChannel.TELEGRAM, limit=limit
         )
         for note in pending:
+            # Automatic customer follow-up reminders are disabled.
+            # Mark old queued reminders as handled without sending them.
+            if note.type == NotificationType.FOLLOW_UP:
+                await notifications_service.mark_sent(session, note)
+                continue
             if note.user_id is None:
                 await notifications_service.mark_sent(session, note, error="no recipient")
                 continue
@@ -338,6 +535,10 @@ __all__ = [
     "add_customer_followup",
     "short_subject",
     "handle_question",
+    "get_ticket_thread",
+    "get_thread_ticket",
+    "post_ticket_to_group",
+    "forward_customer_message",
     "alert_group",
     "forward_urgent",
     "send_audit_log",
