@@ -282,6 +282,89 @@ async def cmd_reopen(message: Message, session: AsyncSession) -> None:
 
 
 # ───────────────────────────────────────────────────────── ban / unban
+
+# ───────────────────────────────────────── admin-only audit and closed tickets
+@router.message(Command("audit"), IsAdmin())
+@router.message(F.text.in_(variants("btn_audit")), IsAdmin())
+async def cmd_audit(message: Message, session: AsyncSession) -> None:
+    """Show recent audit activity to administrators only."""
+    rows = await audit_service.recent_logs(session, limit=20)
+    if not rows:
+        await message.answer("🧾 No audit entries were found.")
+        return
+    lines = ["🧾 Recent audit activity"]
+    for row in rows:
+        extra = row.extra if isinstance(row.extra, dict) else {}
+        stamp = row.created_at.strftime("%Y-%m-%d %H:%M") if row.created_at else "—"
+        actor = str(extra.get("username") or extra.get("display_name") or row.actor_id or row.actor_type)
+        content = str(extra.get("content") or extra.get("reason") or "").replace("\\n", " ")[:180]
+        lines.append(f"\\n#{row.id} · {stamp}\\n{row.action} · {actor}\\n{content}")
+    await message.answer("\\n".join(lines)[:3900])
+
+
+@router.message(Command("closed"), IsAdmin())
+@router.message(F.text.in_(variants("btn_closed_tickets")), IsAdmin())
+async def cmd_closed_tickets(message: Message, session: AsyncSession) -> None:
+    rows = (
+        await session.scalars(
+            select(Ticket)
+            .where(Ticket.status.in_([TicketStatus.RESOLVED, TicketStatus.CLOSED]))
+            .options(selectinload(Ticket.user))
+            .order_by(Ticket.closed_at.desc(), Ticket.updated_at.desc())
+            .limit(15)
+        )
+    ).all()
+    if not rows:
+        await message.answer("📁 No closed tickets were found.")
+        return
+    buttons = []
+    for ticket in rows:
+        label = f"{ticket.public_ref} · {ticket.subject[:35]} · {ticket.status.value}"[:64]
+        buttons.append([InlineKeyboardButton(text=label, callback_data=f"closed_transcript:{ticket.id}")])
+    await message.answer(
+        "📁 Closed tickets — choose one to view its transcript:",
+        reply_markup=InlineKeyboardMarkup(inline_keyboard=buttons),
+    )
+
+
+@router.callback_query(F.data.startswith("closed_transcript:"), IsAdmin())
+async def show_closed_transcript(callback: CallbackQuery, session: AsyncSession) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (ValueError, IndexError):
+        await callback.answer("Invalid ticket ID.", show_alert=True)
+        return
+    ticket = await tickets_service.load_ticket(session, ticket_id)
+    if ticket is None or ticket.status not in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
+        await callback.answer("Closed ticket not found.", show_alert=True)
+        return
+    await callback.answer()
+    customer = ticket.user
+    customer_name = f"@{customer.username}" if customer and customer.username else (customer.display_name if customer else "Unknown customer")
+    header = (
+        f"📄 TRANSCRIPT · {ticket.public_ref}\\nSubject: {ticket.subject}\\n"
+        f"Customer: {customer_name}\\nStatus: {ticket.status.value}\\n"
+        f"Created: {ticket.created_at.strftime('%Y-%m-%d %H:%M') if ticket.created_at else '—'}\\n"
+        f"Closed: {ticket.closed_at.strftime('%Y-%m-%d %H:%M') if ticket.closed_at else '—'}\\n"
+        "━━━━━━━━━━━━━━━━━━"
+    )
+    chunks, current = [], header
+    for item in ticket.messages:
+        stamp = item.created_at.strftime("%Y-%m-%d %H:%M") if item.created_at else "—"
+        direction = "CUSTOMER" if item.direction == MessageDirection.INBOUND else "STAFF"
+        body = (item.content or item.caption or "").strip() or f"[{item.content_type.value}]"
+        line = f"\\n\\n[{stamp}] {direction} · {item.content_type.value}\\n{body[:1200]}"
+        if len(current) + len(line) > 3600:
+            chunks.append(current)
+            current = f"📄 {ticket.public_ref} · transcript (continued)" + line
+        else:
+            current += line
+    chunks.append(current)
+    if callback.message is not None:
+        for chunk in chunks:
+            await callback.message.answer(chunk[:3900])
+
+
 async def _resolve_user(session: AsyncSession, token: str) -> Optional[User]:
     token = token.strip()
     if token.startswith("@"):
