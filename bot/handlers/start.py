@@ -20,7 +20,7 @@ router = Router(name="start")
 def _is_menu_text(text: str | None) -> bool:
     if not text:
         return False
-    return any(text == v for key in ("btn_ask", "btn_urgent", "btn_deposit", "btn_new_account", "btn_my_tickets", "btn_status", "btn_faq", "btn_contact", "btn_language", "btn_back", "btn_cancel") for v in variants(key))
+    return any(text == v for key in ("btn_ask", "btn_urgent", "btn_customer_support", "btn_deposit", "btn_new_account", "btn_my_tickets", "btn_status", "btn_faq", "btn_contact", "btn_language", "btn_back", "btn_cancel") for v in variants(key))
 
 
 @router.message(Command("start"))
