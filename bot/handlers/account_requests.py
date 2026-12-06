@@ -11,13 +11,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot import services as bot_services
 from bot.i18n import t, variants
-from bot.keyboards import cancel_menu, main_menu, urgent_forward_keyboard
+from bot.keyboards import cancel_menu, customer_support_menu, main_menu, urgent_forward_keyboard
 from bot.states import AccountRequest
 from config.settings import settings
 from database.models import User
 
 router = Router(name="account_requests")
 logger = logging.getLogger(__name__)
+
+
+@router.message(F.text.in_(variants("btn_customer_support")), StateFilter(None))
+async def customer_support_start(message: Message, state: FSMContext, lang: str) -> None:
+    await state.clear()
+    await message.answer(t("customer_support_menu_title", lang), reply_markup=customer_support_menu(lang))
 
 
 @router.message(F.text.in_(variants("btn_deposit")), StateFilter(None))
@@ -31,9 +37,6 @@ async def new_account_start(message: Message, state: FSMContext, lang: str) -> N
 
 
 async def _begin(message: Message, state: FSMContext, lang: str, kind: str) -> None:
-    if not settings.account_deposit_group_id:
-        await message.answer(t("account_group_unavailable", lang))
-        return
     await state.clear()
     await state.update_data(account_request_kind=kind)
     await state.set_state(AccountRequest.subject)
