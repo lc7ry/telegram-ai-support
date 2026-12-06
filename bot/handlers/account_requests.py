@@ -18,6 +18,8 @@ from database.models import User
 
 logger = logging.getLogger(__name__)
 router = Router(name="account_requests")
+router.message.filter(F.chat.type == "private")
+router.callback_query.filter(F.message.chat.type == "private")
 
 
 @router.message(F.text.in_(variants("btn_customer_support")), StateFilter(None))
