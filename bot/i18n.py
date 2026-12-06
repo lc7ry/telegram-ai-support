@@ -111,6 +111,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ar": "طلبات الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم.",
         "ckb": "داواکاری هەژمار و پارەدان بۆ ئێستا بەردەست نییە. تکایە پەیوەندی بە پشتگیرییەوە بکە.",
     },
+    "account_kind_deposit": {"en": "deposit", "ar": "الإيداع", "ckb": "پارەدان"},
+    "account_kind_new_account": {"en": "new account", "ar": "فتح حساب جديد", "ckb": "هەژماری نوێ"},
     "account_ticket_received": {
         "en": "✅ Your {kind} request has been registered as ticket {ref}. Our team will contact you here.",
         "ar": "✅ تم تسجيل طلب {kind} برقم التذكرة {ref}. سيتواصل معك فريقنا هنا.",
