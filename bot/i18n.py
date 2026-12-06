@@ -28,6 +28,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     },
     "btn_ask": {"en": "❓ Ask a Question", "ar": "❓ اسأل سؤالاً", "ckb": "❓ پرسیار بکە"},
     "btn_urgent": {"en": "🚨 Urgent Support", "ar": "🚨 دعم عاجل", "ckb": "🚨 پشتگیری بەپەلە"},
+    "btn_customer_support": {"en": "👥 Customer Support", "ar": "👥 دعم العملاء", "ckb": "👥 پشتگیری کڕیار"},
+    "customer_support_menu_title": {"en": "Customer Support — choose New Account or Deposit:", "ar": "دعم العملاء — اختر فتح حساب جديد أو إيداع:", "ckb": "پشتگیری کڕیار — هەژماری نوێ یان پارەدان هەڵبژێرە:"},
     "btn_deposit": {"en": "💰 Deposit", "ar": "💰 إيداع", "ckb": "💰 پارەدان"},
     "btn_new_account": {"en": "🆕 New Account", "ar": "🆕 فتح حساب جديد", "ckb": "🆕 هەژماری نوێ"},
     "btn_my_tickets": {"en": "🎫 My Tickets", "ar": "🎫 تذاكري", "ckb": "🎫 تیکێتەکانم"},
