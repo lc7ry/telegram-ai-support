@@ -65,6 +65,7 @@ async def account_request_details(
     data = await state.get_data()
     kind = data.get("account_request_kind", "deposit")
     kind_label = "Deposit" if kind == "deposit" else "New Account"
+    localized_kind = t("account_kind_deposit" if kind == "deposit" else "account_kind_new_account", lang)
     subject = (data.get("account_request_subject") or kind_label)[:220]
     ticket_subject = f"[{kind_label}] {subject}"[:255]
     ticket_text = f"Request type: {kind_label}\n\n{details}"
@@ -93,7 +94,7 @@ async def account_request_details(
         ticket_text,
     )
     await message.answer(
-        t("account_ticket_received", lang, kind=kind_label.lower(), ref=ticket.public_ref),
+        t("account_ticket_received", lang, kind=localized_kind, ref=ticket.public_ref),
         reply_markup=main_menu(lang, is_admin=bool(message.from_user and settings.is_admin(message.from_user.id))),
     )
     if not delivered:
