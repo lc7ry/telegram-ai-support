@@ -232,37 +232,31 @@ async def on_media(
     )
     if active:
         ticket = active[0]
-        await bot_services.add_customer_followup(
-            session, ticket, text=label, content_type=content_type, file_id=file_id
+        delivered = await bot_services.forward_customer_message(
+            bot, session, ticket, user, message,
+            content=label, content_type=content_type, file_id=file_id,
         )
     else:
         classification = await bot_services.classify_message(label, lang)
         ticket = await bot_services.open_ticket(
-            session,
-            user,
+            session, user,
             subject=bot_services.short_subject(label, "Attachment"),
-            text=label,
-            classification=classification,
-            content_type=content_type,
-            file_id=file_id,
+            text=label, classification=classification,
+            content_type=content_type, file_id=file_id,
         )
         await bot_services.notify_admins_new_ticket(session, ticket, user)
-
-    await bot_services.alert_group(
-        bot, f"📎 Attachment on {ticket.public_ref} — {user.display_name}"
-    )
-    if settings.support_group_id:
-        try:
-            await message.forward(settings.support_group_id)
-        except Exception:  # noqa: BLE001 - group may be unset/misconfigured
-            pass
+        group_id = settings.urgent_group_id if ticket.is_urgent else settings.support_group_id
+        delivered = await bot_services.post_ticket_to_group(
+            bot, session, ticket, user, group_id, label
+        )
 
     await message.answer(
         t("media_received", lang, ref=ticket.public_ref), reply_markup=main_menu(lang)
     )
+    if not delivered:
+        await message.answer(t("ticket_delivery_warning", lang, ref=ticket.public_ref))
 
 
-# ───────────────────────────────────────────────────────── free-text fallback
 @router.message(StateFilter(None), F.text)
 async def on_free_text(
     message: Message,
