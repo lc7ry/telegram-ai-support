@@ -40,7 +40,7 @@ def _is_cancel_text(value: str | None) -> bool:
 def _is_menu_text(text: str | None) -> bool:
     if not text:
         return False
-    return any(text == v for key in ("btn_ask", "btn_urgent", "btn_my_tickets", "btn_status", "btn_faq", "btn_contact", "btn_language", "btn_audit", "btn_closed_tickets", "btn_back", "btn_cancel") for v in variants(key))
+    return any(text == v for key in ("btn_ask", "btn_urgent", "btn_deposit", "btn_new_account", "btn_my_tickets", "btn_status", "btn_faq", "btn_contact", "btn_language", "btn_audit", "btn_closed_tickets", "btn_back", "btn_cancel") for v in variants(key))
 
 
 @router.message(F.text.func(_is_cancel_text))
