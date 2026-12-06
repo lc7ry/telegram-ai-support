@@ -12,6 +12,11 @@ class UrgentSupport(StatesGroup):
     waiting = State()
 
 
+class AccountRequest(StatesGroup):
+    subject = State()
+    details = State()
+
+
 class CheckStatus(StatesGroup):
     waiting = State()
 
@@ -20,4 +25,4 @@ class CustomerFeedbackState(StatesGroup):
     waiting_comment = State()
 
 
-__all__ = ["AskQuestion", "UrgentSupport", "CheckStatus", "CustomerFeedbackState"]
+__all__ = ["AskQuestion", "UrgentSupport", "AccountRequest", "CheckStatus", "CustomerFeedbackState"]
