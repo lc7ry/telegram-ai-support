@@ -285,6 +285,21 @@ class Ticket(Base, TimestampMixin):
     )
 
 
+# ─────────────────────────────────────────────────────────────── Telegram forum topics
+class TicketTelegramThread(Base):
+    """Maps each support ticket to its dedicated Telegram forum topic."""
+    __tablename__ = "ticket_telegram_threads"
+    __table_args__ = (
+        UniqueConstraint("ticket_id", name="uq_ticket_telegram_threads_ticket_id"),
+        UniqueConstraint("chat_id", "message_thread_id", name="uq_ticket_telegram_threads_topic"),
+    )
+    id: Mapped[int] = mapped_column(BigIntPK, primary_key=True, autoincrement=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), nullable=False, index=True)
+    chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False, index=True)
+    message_thread_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=text("CURRENT_TIMESTAMP"))
+
+
 # ─────────────────────────────────────────────────────────────── messages
 class Message(Base, TimestampMixin):
     __tablename__ = "messages"
