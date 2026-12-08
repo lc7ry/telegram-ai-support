@@ -299,10 +299,20 @@ async def on_free_text(
     # most recently active ticket instead of accidentally opening a new one.
     if ticket is None:
         active_tickets = await tickets_service.get_user_tickets(
-            session, user.id, active_only=True, limit=1
+            session, user.id, active_only=True, limit=20
         )
         if active_tickets:
-            ticket = active_tickets[0]
+            # Prefer the ticket that most recently received an agent reply.
+            # This keeps a continuing conversation attached to the same ticket
+            # even when the customer has several tickets open at once.
+            ticket = max(
+                active_tickets,
+                key=lambda item: (
+                    item.last_agent_message_at
+                    or item.updated_at
+                    or item.created_at
+                ),
+            )
 
     if ticket is not None:
         if ticket.status in CLOSED_STATUSES:
