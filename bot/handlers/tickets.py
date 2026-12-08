@@ -26,6 +26,8 @@ from database.models import (
     ContentType,
     CustomerFeedback,
     KnowledgeBaseEntry,
+    Message as TicketMessage,
+    MessageDirection,
     Ticket,
     TicketStatus,
     User,
@@ -275,6 +277,54 @@ async def on_free_text(
     if text.startswith("/"):
         await message.answer(t("help", lang), reply_markup=main_menu(lang))
         return
+    # If the customer is replying to a staff message copied by the bot,
+    # resolve that exact outbound message to its ticket. This supports several
+    # simultaneously-open tickets without mixing their conversations.
+    ticket = None
+    if message.reply_to_message is not None:
+        outbound = await session.scalar(
+            select(TicketMessage)
+            .join(Ticket, Ticket.id == TicketMessage.ticket_id)
+            .where(
+                Ticket.user_id == user.id,
+                TicketMessage.direction == MessageDirection.OUTBOUND,
+                TicketMessage.telegram_message_id == message.reply_to_message.message_id,
+            )
+            .order_by(TicketMessage.created_at.desc())
+        )
+        if outbound is not None:
+            ticket = await tickets_service.get_ticket(session, outbound.ticket_id)
+
+    # For a normal message (not a Telegram reply), continue the customer's
+    # most recently active ticket instead of accidentally opening a new one.
+    if ticket is None:
+        active_tickets = await tickets_service.get_user_tickets(
+            session, user.id, active_only=True, limit=1
+        )
+        if active_tickets:
+            ticket = active_tickets[0]
+
+    if ticket is not None:
+        if ticket.status in CLOSED_STATUSES:
+            await message.answer(
+                t("check_status_not_found", lang),
+                reply_markup=main_menu(lang),
+            )
+            return
+        delivered = await bot_services.forward_customer_message(
+            bot, session, ticket, user, message,
+            content=text, content_type=ContentType.TEXT,
+        )
+        await message.answer(
+            t("followup_received", lang, ref=ticket.public_ref),
+            reply_markup=main_menu(lang),
+        )
+        if not delivered:
+            await message.answer(
+                t("ticket_delivery_warning", lang, ref=ticket.public_ref)
+            )
+        return
+
     await bot_services.handle_question(
         bot, message, session, user, lang, text, within_hours=within_hours
     )
