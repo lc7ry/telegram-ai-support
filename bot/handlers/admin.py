@@ -875,17 +875,27 @@ async def on_staff_topic_message(message: Message, session: AsyncSession, bot: B
     ):
         await message.reply("This ticket is assigned to another agent. Only its owner or an admin can reply.")
         return
-    await tickets_service.add_message(
+    outbound_record = await tickets_service.add_message(
         session, ticket, direction=MessageDirection.OUTBOUND,
         sender_type=SenderType.AGENT if agent else SenderType.ADMIN,
         content=content, content_type=content_type,
+        user_id=user.id,
         agent_id=agent.id if agent else None,
-        telegram_message_id=message.message_id,
+        extra={"staff_chat_id": message.chat.id, "staff_message_id": message.message_id},
     )
     if ticket.status in {TicketStatus.OPEN, TicketStatus.PENDING, TicketStatus.ASSIGNED}:
         await tickets_service.set_waiting_customer(session, ticket)
     try:
-        await bot.copy_message(chat_id=user.telegram_id, from_chat_id=message.chat.id, message_id=message.message_id)
+        delivered = await bot.copy_message(
+            chat_id=user.telegram_id,
+            from_chat_id=message.chat.id,
+            message_id=message.message_id,
+        )
+        # Save the message ID as it appears in the customer's private chat.
+        # A later Telegram reply to that message can then be routed back to
+        # this exact ticket, even when the customer has several open tickets.
+        outbound_record.telegram_message_id = delivered.message_id
+        await session.flush()
     except Exception as exc:  # noqa: BLE001
         await message.reply(f"Could not deliver the reply to the customer: {str(exc)[:160]}")
 
