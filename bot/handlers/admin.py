@@ -95,6 +95,22 @@ async def cmd_chatid(message: Message) -> None:
     """Show the current chat ID, useful for configuring group routing."""
     await message.answer(f"Chat ID: `{message.chat.id}`\nChat type: {message.chat.type}")
 
+@router.message(Command("topicid"), IsAgent())
+async def cmd_topicid(message: Message) -> None:
+    """Show the forum topic thread ID for the current message."""
+    if message.chat.type not in {"supergroup", "group"}:
+        await message.answer("Run /topicid inside the forum topic in your Customers group.")
+        return
+    if message.message_thread_id is None:
+        await message.answer(
+            f"This is the group chat, not a topic.\nGroup ID: `{message.chat.id}`\n"
+            "Open the New Account or Deposit topic and send /topicid there."
+        )
+        return
+    await message.answer(
+        f"Group ID: `{message.chat.id}`\nTopic ID: `{message.message_thread_id}`"
+    )
+
 
 @router.message(Command("admin"), IsAgent())
 async def cmd_admin(message: Message) -> None:
