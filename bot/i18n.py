@@ -50,7 +50,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
 
     # ── start / language ───────────────────────────────────────────────
     "welcome": {
-        "en": "👋 Welcome to Mney Hotel Support\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do? \n\n for any issues in the bot let me know @chulass",
+        "en": "👋 Welcome to Money Hotel Support\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do? \n\n for any issues in the bot let me know @chulass",
         "ar": "👋 مرحباً بك في دعم Money Hotel Support \n\nيمكنني الإجابة على أسئلتك، أو وصلك بموظف الدعم. ماذا تريد أن تفعل؟ \n\n @chulass",
         "ckb": "👋 بەخێربێیت بۆ Money hotel Support \n\n کێشەکەت باس بکەو ئێمەش یەینە خزمەتت \n\n بۆ هەر کێشەیەک نامە بنێرە بۆ @chulass",
     },
@@ -131,7 +131,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "deposit_not_made": {"en": "No deposit request was submitted. You can return when the transfer is complete.", "ar": "لم يتم إرسال طلب إيداع. يمكنك العودة بعد إتمام التحويل.", "ckb": "هیچ داواکاری پارەدانێک نەنێردرا. دوای تەواوکردنی ناردنی پارە دەتوانیت بگەڕێیتەوە."},
     "deposit_completed_notice": {"en": "✅ Your deposit has been completed successfully. Reference: {ref}", "ar": "✅ تم إكمال الإيداع بنجاح. رقم الطلب: {ref}", "ckb": "✅ پارەدانەکەت بە سەرکەوتوویی تەواو کرا. ژمارەی داواکاری: {ref}"},
     "deposit_proof_prompt": {"en": "Send a clear photo or image of your FIB transfer receipt. This is required.", "ar": "أرسل صورة واضحة لإيصال تحويل FIB. هذا إلزامي.", "ckb": "وێنەیەکی ڕوونی پسوولەی گواستنەوەی FIB بنێرە. ئەمە پێویستە."},
-    "deposit_trading_account": {"en": "Enter your trading account number so the deposit can be credited to the correct account.", "ar": "أدخل رقم حساب التداول ليتم إضافة الإيداع إلى الحساب الصحيح.", "ckb": "ژمارەی هەژماری مامەڵەکردنت بنووسە بۆ ئەوەی پارەکە بۆ هەژماری دروست زیاد بکرێت."},
+    "deposit_trading_account": {"en": "Enter your trading account number so the deposit can be credited to the correct account.", "ar": "أدخل رقم حساب التداول ليتم إضافة الإيداع إلى الحساب الصحيح.", "ckb": "ژمارەی ئەکاونتی ترەیدەکەت بنووسە بۆ ئەوەی پارەکە بۆ هەژماری دروست زیاد بکرێت."},
 
     "account_group_unavailable": {
         "en": "Account and deposit requests are temporarily unavailable. Please contact support. @chulass",
