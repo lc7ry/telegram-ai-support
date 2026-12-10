@@ -204,7 +204,7 @@ async def new_account_info_back(
     media_ids = data.get("media_ids", []) + [message.message_id]
     details = (
         f"Full name: {data['full_name']}\nPhone: {data['phone']}\nEmail: {data['email']}\n"
-        "Documents attached: passport, national ID (front and back), information card (front and back)."
+        "Identity document (selected type), front and back; information card, front and back."
     )
     await _finish_request(
         message, state, session, user, lang, bot, kind="new_account",
@@ -224,17 +224,21 @@ async def deposit_amount(message: Message, state: FSMContext, lang: str) -> None
     await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER), reply_markup=cancel_menu(lang))
 
 
-@router.message(AccountRequest.deposit_confirmation, F.text)
-async def deposit_confirmation(message: Message, state: FSMContext, lang: str) -> None:
-    value = (message.text or "").strip().lower()
-    if value in {"yes", "y", "نعم", "بەڵێ"}:
-        await state.set_state(AccountRequest.deposit_proof)
-        await _ask_image(message, lang, "deposit_proof_prompt")
-    elif value in {"no", "n", "لا", "نەخێر"}:
-        await state.clear()
-        await message.answer(t("deposit_not_made", lang), reply_markup=customer_support_menu(lang))
-    else:
-        await message.answer(t("deposit_confirmation", lang), reply_markup=cancel_menu(lang))
+@router.message(AccountRequest.deposit_confirmation, F.text.in_(variants("btn_yes")))
+async def deposit_confirmation_yes(message: Message, state: FSMContext, lang: str) -> None:
+    await state.set_state(AccountRequest.deposit_proof)
+    await _ask_image(message, lang, "deposit_proof_prompt")
+
+
+@router.message(AccountRequest.deposit_confirmation, F.text.in_(variants("btn_no")))
+async def deposit_confirmation_no(message: Message, state: FSMContext, lang: str) -> None:
+    await state.clear()
+    await message.answer(t("deposit_not_made", lang), reply_markup=customer_support_menu(lang))
+
+
+@router.message(AccountRequest.deposit_confirmation)
+async def deposit_confirmation_invalid(message: Message, lang: str) -> None:
+    await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER), reply_markup=yes_no_menu(lang))
 
 
 @router.message(AccountRequest.deposit_proof)
