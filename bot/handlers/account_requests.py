@@ -7,7 +7,7 @@ import re
 from aiogram import Bot, F, Router
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
-from aiogram.types import Message
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Message
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot import services as bot_services
@@ -53,6 +53,7 @@ async def _finish_request(
     )
     group_notified = False
     group_id = settings.account_deposit_group_id
+    topic_id = settings.deposit_topic_id if kind == "deposit" else settings.new_account_topic_id
     if group_id:
         username = f"@{message.from_user.username}" if message.from_user and message.from_user.username else "Not provided"
         group_text = (
@@ -64,10 +65,21 @@ async def _finish_request(
             f"Language: {user.language or 'en'}\n\n{details}"
         )
         try:
-            await bot.send_message(group_id, group_text)
+            if not topic_id:
+                raise RuntimeError(f"Forum topic ID is not configured for {kind}")
+            keyboard = None
+            if kind == "deposit":
+                keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(text="✅ Deposit completed", callback_data=f"deposit_done:{ticket.id}")
+                ]])
+            await bot.send_message(
+                chat_id=group_id, text=group_text, message_thread_id=topic_id,
+                reply_markup=keyboard,
+            )
             for media_id in media_ids:
                 await bot.copy_message(
-                    chat_id=group_id, from_chat_id=message.chat.id, message_id=media_id
+                    chat_id=group_id, from_chat_id=message.chat.id, message_id=media_id,
+                    message_thread_id=topic_id,
                 )
             group_notified = True
         except Exception:
