@@ -23,6 +23,8 @@ router.message.filter(F.chat.type == "private")
 router.callback_query.filter(F.message.chat.type == "private")
 
 FIB_NUMBER = "774 119 2107"
+# Keep the bank number in left-to-right order inside Arabic/Sorani RTL messages.
+FIB_NUMBER_LTR = f"\u2066{FIB_NUMBER}\u2069"
 
 
 def _is_image(message: Message) -> bool:
@@ -115,7 +117,7 @@ async def account_option_start(message: Message, state: FSMContext, lang: str) -
     await state.update_data(account_request_kind=kind, media_ids=[])
     if kind == "deposit":
         await state.set_state(AccountRequest.deposit_amount)
-        await message.answer(t("deposit_start", lang, fib=FIB_NUMBER), reply_markup=cancel_menu(lang))
+        await message.answer(t("deposit_start", lang, fib=FIB_NUMBER_LTR), reply_markup=cancel_menu(lang))
     else:
         await state.set_state(AccountRequest.full_name)
         await message.answer(t("new_account_full_name", lang), reply_markup=cancel_menu(lang))
