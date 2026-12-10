@@ -264,7 +264,7 @@ async def deposit_amount(message: Message, state: FSMContext, lang: str) -> None
         return
     await state.update_data(deposit_amount=value)
     await state.set_state(AccountRequest.deposit_confirmation)
-    await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER), reply_markup=cancel_menu(lang))
+    await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER_LTR), reply_markup=yes_no_menu(lang))
 
 
 @router.message(AccountRequest.deposit_confirmation, F.text.in_(variants("btn_yes")))
@@ -281,7 +281,7 @@ async def deposit_confirmation_no(message: Message, state: FSMContext, lang: str
 
 @router.message(AccountRequest.deposit_confirmation)
 async def deposit_confirmation_invalid(message: Message, lang: str) -> None:
-    await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER), reply_markup=yes_no_menu(lang))
+    await message.answer(t("deposit_confirmation", lang, fib=FIB_NUMBER_LTR), reply_markup=yes_no_menu(lang))
 
 
 @router.message(AccountRequest.deposit_proof)
