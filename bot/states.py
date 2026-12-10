@@ -12,8 +12,18 @@ class UrgentSupport(StatesGroup):
 
 
 class AccountRequest(StatesGroup):
-    subject = State()
-    details = State()
+    full_name = State()
+    phone = State()
+    email = State()
+    passport = State()
+    national_id_front = State()
+    national_id_back = State()
+    info_card_front = State()
+    info_card_back = State()
+    deposit_amount = State()
+    deposit_confirmation = State()
+    deposit_proof = State()
+    trading_account = State()
 
 
 class CheckStatus(StatesGroup):

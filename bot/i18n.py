@@ -110,16 +110,22 @@ _STRINGS: Dict[str, Dict[str, str]] = {
         "ckb": "🚨 وەرگیرا. تیکێتی {ref} بەرزکرایەوە و ئاگاداری تیمەکەمان کرا. بەم زووانە پەیوەندیت پێوە دەکەن.",
     },
 
-    "account_subject_prompt": {
-        "en": "📝 Please enter a short subject for your request.",
-        "ar": "📝 يرجى إدخال عنوان مختصر لطلبك.",
-        "ckb": "📝 تکایە بابەتێکی کورت بۆ داواکارییەکەت بنووسە.",
-    },
-    "account_details_prompt": {
-        "en": "✍️ Please describe your request. For deposits, include the amount, payment method and transaction reference if available. For a new account, tell us the account type and required details. Never send passwords, OTP codes, or full card/bank credentials.",
-        "ar": "✍️ يرجى شرح طلبك. للإيداع، اذكر المبلغ وطريقة الدفع ورقم العملية إن وجد. لفتح حساب، اذكر نوع الحساب والتفاصيل المطلوبة. لا ترسل كلمات المرور أو رموز OTP أو بيانات البطاقة/الحساب البنكي الكاملة.",
-        "ckb": "✍️ تکایە داواکارییەکەت ڕوون بکەرەوە. بۆ پارەدان، بڕی پارە و شێوازی پارەدان و ژمارەی مامەڵە بنووسە ئەگەر هەتە. بۆ هەژماری نوێ، جۆری هەژمار و زانیارییە پێویستەکان بنووسە. وشەی نهێنی، کۆدی OTP یان زانیاری تەواوی کارتی بانکی مەبنێرە.",
-    },
+    "new_account_full_name": {"en": "Enter your full legal name as shown on your documents.", "ar": "أدخل اسمك الكامل كما يظهر في وثائقك.", "ckb": "ناوی تەواوی خۆت وەک لە بەڵگەنامەکانتدا نووسراوە بنووسە."},
+    "new_account_phone": {"en": "Enter your phone number.", "ar": "أدخل رقم هاتفك.", "ckb": "ژمارەی تەلەفۆنەکەت بنووسە."},
+    "new_account_email": {"en": "Enter an active email address. You will need it to recover your account.", "ar": "أدخل بريداً إلكترونياً فعالاً؛ ستحتاج إليه لاستعادة حسابك.", "ckb": "ئیمەیڵێکی چالاک بنووسە؛ بۆ گەڕاندنەوەی هەژمارەکەت پێویستت پێیە."},
+    "new_account_email_invalid": {"en": "That email address doesn't look valid. Please enter an active email address.", "ar": "عنوان البريد الإلكتروني غير صالح. أدخل بريداً فعالاً.", "ckb": "ئەم ئیمەیڵە دروست نییە. تکایە ئیمەیڵێکی چالاک بنووسە."},
+    "new_account_passport": {"en": "Send a clear photo of your passport identity page.", "ar": "أرسل صورة واضحة لصفحة الهوية في جواز سفرك.", "ckb": "وێنەیەکی ڕوونی لاپەڕەی ناسنامەی پاسپۆرتەکەت بنێرە."},
+    "new_account_id_front": {"en": "Send the FRONT side of your national ID.", "ar": "أرسل صورة الوجه الأمامي للبطاقة الوطنية.", "ckb": "وێنەی ڕووی پێشەوەی کارتی نیشتمانی بنێرە."},
+    "new_account_id_back": {"en": "Now send the BACK side of your national ID.", "ar": "أرسل الآن صورة الوجه الخلفي للبطاقة الوطنية.", "ckb": "ئێستا وێنەی پشتەوەی کارتی نیشتمانی بنێرە."},
+    "new_account_info_front": {"en": "Send the FRONT side of your information card.", "ar": "أرسل الوجه الأمامي لبطاقة المعلومات.", "ckb": "وێنەی ڕووی پێشەوەی کارتی زانیاری بنێرە."},
+    "new_account_info_back": {"en": "Now send the BACK side of your information card.", "ar": "أرسل الوجه الخلفي لبطاقة المعلومات.", "ckb": "ئێستا وێنەی پشتەوەی کارتی زانیاری بنێرە."},
+    "deposit_start": {"en": "💰 We only accept deposits through First Iraqi Bank (FIB).\nTransfer to: {fib}\n\nEnter the amount you are depositing.", "ar": "💰 نقبل الإيداع عبر مصرف FIB فقط.\nحوّل إلى: {fib}\n\nأدخل مبلغ الإيداع.", "ckb": "💰 تەنها پارەدانی بانکی FIB وەردەگرین.\nبۆ ئەم ژمارەیە بنێرە: {fib}\n\nبڕی پارەی دانەکەت بنووسە."},
+    "deposit_amount_prompt": {"en": "Enter the deposit amount using numbers.", "ar": "أدخل مبلغ الإيداع بالأرقام.", "ckb": "بڕی پارەدان بە ژمارە بنووسە."},
+    "deposit_confirmation": {"en": "Have you completed the FIB transfer to {fib}? Reply YES or NO.", "ar": "هل أكملت التحويل إلى {fib} عبر FIB؟ أجب بنعم أو لا.", "ckb": "ئایا پارەکەت بۆ {fib} لە FIB ناردووە؟ بەڵێ یان نەخێر وەڵام بدەرەوە."},
+    "deposit_not_made": {"en": "No deposit request was submitted. You can return when the transfer is complete.", "ar": "لم يتم إرسال طلب إيداع. يمكنك العودة بعد إتمام التحويل.", "ckb": "هیچ داواکاری پارەدانێک نەنێردرا. دوای تەواوکردنی ناردنی پارە دەتوانیت بگەڕێیتەوە."},
+    "deposit_proof_prompt": {"en": "Send a clear photo or image of your FIB transfer receipt. This is required.", "ar": "أرسل صورة واضحة لإيصال تحويل FIB. هذا إلزامي.", "ckb": "وێنەیەکی ڕوونی پسوولەی گواستنەوەی FIB بنێرە. ئەمە پێویستە."},
+    "deposit_trading_account": {"en": "Enter your trading account number so the deposit can be credited to the correct account.", "ar": "أدخل رقم حساب التداول ليتم إضافة الإيداع إلى الحساب الصحيح.", "ckb": "ژمارەی هەژماری مامەڵەکردنت بنووسە بۆ ئەوەی پارەکە بۆ هەژماری دروست زیاد بکرێت."},
+
     "account_group_unavailable": {
         "en": "Account and deposit requests are temporarily unavailable. Please contact support.",
         "ar": "طلبات الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم.",
