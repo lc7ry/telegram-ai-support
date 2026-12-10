@@ -52,7 +52,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "welcome": {
         "en": "👋 Welcome to {app} support!\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do?",
         "ar": "👋 مرحباً بك في دعم {app}!\n\nيمكنني الإجابة على أسئلتك، أو وصلك بموظف الدعم. ماذا تريد أن تفعل؟",
-        "ckb": "👋 بەخێربێیت بۆ پشتگیری {app}!\n\nدەتوانم وەڵامی پرسیارەکانت بدەمەوە، یان پەیوەندیت بە کارمەندێکی مرۆیی بکەم. چی دەتەوێت بکەیت؟",
+        "ckb": "👋 بەخێربێێت بۆ Money hotel Support /n/n کێشەکەت باس بکەو ئێمەش یەینە خزمەتت",
     },
     "choose_language": {
         "en": "Please choose your language:",
@@ -97,17 +97,17 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "urgent_subject_prompt": {
         "en": "📝 First, enter a short subject for your urgent ticket.",
         "ar": "📝 أولاً، أدخل عنواناً مختصراً للتذكرة العاجلة.",
-        "ckb": "📝 سەرەتا بابەتێکی کورت بۆ تیکێتە بەپەلەکەت بنووسە.",
+        "ckb": "📝 سەردێڕی کێشەکەت بنووسە تکایە..",
     },
     "urgent_details_prompt": {
         "en": "✍️ Now describe the urgent issue in detail. A human agent will be alerted immediately.",
         "ar": "✍️ الآن اشرح المشكلة العاجلة بالتفصيل. سيتم تنبيه موظف فوراً.",
-        "ckb": "✍️ ئێستا کێشە بەپەلەکە بە وردی ڕوون بکەرەوە. دەستبەجێ ئاگاداری کارمەند دەکرێت.",
+        "ckb": "✍️ باسی کێشەکەت بکە لێرەدا وە دەتوانی ڕەسم بنێری بۆ جواب یانەوەی بە پەلە",
     },
     "urgent_received": {
         "en": "🚨 Received. Ticket {ref} has been escalated and our team has been alerted. They will contact you here as soon as possible.",
         "ar": "🚨 تم الاستلام. تم تصعيد التذكرة {ref} وتنبيه فريقنا. سيتواصلون معك هنا في أقرب وقت.",
-        "ckb": "🚨 وەرگیرا. تیکێتی {ref} بەرزکرایەوە و ئاگاداری تیمەکەمان کرا. بەم زووانە پەیوەندیت پێوە دەکەن.",
+        "ckb": "🚨 وەرگیرا. تیکێتی {ref}  ئاگاداری تیمەکەمان کرا. بەم زووانە پەیوەندیت پێوە دەکەین.",
     },
 
     "new_account_full_name": {"en": "Enter your full legal name as shown on your documents.", "ar": "أدخل اسمك الكامل كما يظهر في وثائقك.", "ckb": "ناوی تەواوی خۆت وەک لە بەڵگەنامەکانتدا نووسراوە بنووسە."},
@@ -117,8 +117,8 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "new_account_document_type": {"en": "Choose which identity document you will provide:", "ar": "اختر وثيقة الهوية التي ستقدمها:", "ckb": "ئەو بەڵگەنامەیە هەڵبژێرە کە پێشکەشی دەکەیت:"},
     "btn_passport": {"en": "🛂 Passport", "ar": "🛂 جواز السفر", "ckb": "🛂 پاسپۆرت"},
     "btn_national_id": {"en": "🪪 National ID", "ar": "🪪 البطاقة الوطنية", "ckb": "🪪 کارتی نیشتمانی"},
-    "new_account_passport_front": {"en": "Send a clear photo of the FRONT of your passport identity page.", "ar": "أرسل صورة واضحة للوجه الأمامي لصفحة الهوية في جواز سفرك.", "ckb": "وێنەی ڕووی پێشەوەی لاپەڕەی ناسنامەی پاسپۆرتەکەت بنێرە."},
-    "new_account_passport_back": {"en": "Now send a clear photo of the BACK of your passport identity page.", "ar": "أرسل الآن صورة واضحة للوجه الخلفي لصفحة الهوية في جواز سفرك.", "ckb": "ئێستا وێنەی ڕووی پشتەوەی لاپەڕەی ناسنامەی پاسپۆرتەکەت بنێرە."},
+    "new_account_passport_front": {"en": "Send a clear photo of the FRONT of your passport identity page.", "ar": "أرسل صورة واضحة للوجه الأمامي لصفحة الهوية في جواز سفرك.", "ckb": "وێنەی ڕووی پێشەوەی پاسپۆرتەکەت بنێرە."},
+    "new_account_passport_back": {"en": "Now send a clear photo of the BACK of your passport identity page.", "ar": "أرسل الآن صورة واضحة للوجه الخلفي لصفحة الهوية في جواز سفرك.", "ckb": "ئێستا وێنەی ڕووی پشتەوەی پاسپۆرتەکەت بنێرە."},
     "new_account_id_front": {"en": "Send the FRONT side of your national ID.", "ar": "أرسل صورة الوجه الأمامي للبطاقة الوطنية.", "ckb": "وێنەی ڕووی پێشەوەی کارتی نیشتمانی بنێرە."},
     "new_account_id_back": {"en": "Now send the BACK side of your national ID.", "ar": "أرسل الآن صورة الوجه الخلفي للبطاقة الوطنية.", "ckb": "ئێستا وێنەی پشتەوەی کارتی نیشتمانی بنێرە."},
     "new_account_info_front": {"en": "Send the FRONT side of your information card.", "ar": "أرسل الوجه الأمامي لبطاقة المعلومات.", "ckb": "وێنەی ڕووی پێشەوەی کارتی زانیاری بنێرە."},
@@ -134,9 +134,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "deposit_trading_account": {"en": "Enter your trading account number so the deposit can be credited to the correct account.", "ar": "أدخل رقم حساب التداول ليتم إضافة الإيداع إلى الحساب الصحيح.", "ckb": "ژمارەی هەژماری مامەڵەکردنت بنووسە بۆ ئەوەی پارەکە بۆ هەژماری دروست زیاد بکرێت."},
 
     "account_group_unavailable": {
-        "en": "Account and deposit requests are temporarily unavailable. Please contact support.",
-        "ar": "طلبات الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم.",
-        "ckb": "داواکاری هەژمار و پارەدان بۆ ئێستا بەردەست نییە. تکایە پەیوەندی بە پشتگیرییەوە بکە.",
+        "en": "Account and deposit requests are temporarily unavailable. Please contact support. @chulass",
+        "ar": "طلبات الحساب والإيداع غير متاحة مؤقتاً. يرجى التواصل مع الدعم @chulass .",
+        "ckb": "داواکاری هەژمار و پارەدان بۆ ئێستا بەردەست نییە. تکایە پەیوەندی بە پشتگیرییەوە بکە @chulass .",
     },
     "account_kind_deposit": {"en": "deposit", "ar": "الإيداع", "ckb": "پارەدان"},
     "account_kind_new_account": {"en": "new account", "ar": "فتح حساب جديد", "ckb": "هەژماری نوێ"},
@@ -181,7 +181,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "followup_received": {
         "en": "Thanks — I've added this to ticket {ref}. Our team will respond here.",
         "ar": "شكراً — أضفت هذا إلى التذكرة {ref}. سيرد فريقنا هنا.",
-        "ckb": "سوپاس — ئەمەم زیادکرد بۆ تیکێتی {ref}. تیمەکەمان لێرە وەڵام دەداتەوە.",
+        "ckb": "سوپاس —  زیادکردرا بۆ تیکێتی {ref}. تیمەکەمان لێرە وەڵام دەداتەوە.",
     },
     "media_received": {
         "en": "📎 Thanks — I've added your attachment to ticket {ref}. Our team will review it.",
