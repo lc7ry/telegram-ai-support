@@ -50,9 +50,9 @@ _STRINGS: Dict[str, Dict[str, str]] = {
 
     # ── start / language ───────────────────────────────────────────────
     "welcome": {
-        "en": "👋 Welcome to {app} support!\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do?",
-        "ar": "👋 مرحباً بك في دعم {app}!\n\nيمكنني الإجابة على أسئلتك، أو وصلك بموظف الدعم. ماذا تريد أن تفعل؟",
-        "ckb": "👋 بەخێربێێت بۆ Money hotel Support \n\n کێشەکەت باس بکەو ئێمەش یەینە خزمەتت",
+        "en": "👋 Welcome to Mney Hotel Support\n\nI can answer questions from our knowledge base, or connect you with a human agent. What would you like to do? \n\n for any issues in the bot let me know @chulass",
+        "ar": "👋 مرحباً بك في دعم Money Hotel Support \n\nيمكنني الإجابة على أسئلتك، أو وصلك بموظف الدعم. ماذا تريد أن تفعل؟ \n\n @chulass",
+        "ckb": "👋 بەخێربێیت بۆ Money hotel Support \n\n کێشەکەت باس بکەو ئێمەش یەینە خزمەتت \n\n بۆ هەر کێشەیەک نامە بنێرە بۆ @chulass",
     },
     "choose_language": {
         "en": "Please choose your language:",
