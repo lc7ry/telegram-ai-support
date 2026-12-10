@@ -40,6 +40,27 @@ def customer_support_menu(lang: str) -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(keyboard=rows, resize_keyboard=True)
 
 
+def document_type_menu(lang: str) -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text=t("btn_passport", lang)), KeyboardButton(text=t("btn_national_id", lang))],
+            [KeyboardButton(text=t("btn_cancel", lang))],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+
+
+def yes_no_menu(lang: str) -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[
+            [KeyboardButton(text=t("btn_yes", lang)), KeyboardButton(text=t("btn_no", lang))],
+            [KeyboardButton(text=t("btn_cancel", lang))],
+        ],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+
 def cancel_menu(lang: str) -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[[KeyboardButton(text=t("btn_cancel", lang))]], resize_keyboard=True
@@ -108,6 +129,8 @@ __all__ = [
     "main_menu",
     "customer_support_menu",
     "cancel_menu",
+    "document_type_menu",
+    "yes_no_menu",
     "back_menu",
     "language_keyboard",
     "tickets_keyboard",
