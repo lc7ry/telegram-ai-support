@@ -687,6 +687,57 @@ async def on_close_ticket_button(callback: CallbackQuery, session: AsyncSession,
         pass
 
 
+@router.callback_query(F.data.startswith("deposit_done:"))
+async def on_deposit_completed(callback: CallbackQuery, session: AsyncSession, bot: Bot) -> None:
+    try:
+        ticket_id = int((callback.data or "").split(":", 1)[1])
+    except (IndexError, ValueError):
+        await callback.answer("Invalid request.", show_alert=True)
+        return
+    tg = callback.from_user
+    if await bot_services.is_staff(session, tg.id) is None:
+        await callback.answer("Only authorized staff can confirm deposits.", show_alert=True)
+        return
+    ticket = await tickets_service.get_ticket(session, ticket_id)
+    if ticket is None or not (ticket.subject or "").lower().startswith("deposit:"):
+        await callback.answer("Deposit request not found.", show_alert=True)
+        return
+    if ticket.status in {TicketStatus.RESOLVED, TicketStatus.CLOSED}:
+        await callback.answer("This deposit request is already completed or closed.", show_alert=True)
+        return
+    customer = await users_service.get_user(session, ticket.user_id)
+    if customer is None or customer.is_blocked_bot:
+        await callback.answer("Customer cannot receive bot notifications.", show_alert=True)
+        return
+    customer_lang = normalize_lang(customer.language)
+    try:
+        await bot.send_message(
+            customer.telegram_id,
+            t("deposit_completed_notice", customer_lang, ref=ticket.public_ref),
+        )
+    except Exception:
+        logger.exception("Could not notify customer about completed deposit %s", ticket.public_ref)
+        await callback.answer("Could not notify the customer; the request remains open.", show_alert=True)
+        return
+    await tickets_service.close_ticket(session, ticket, note=f"Deposit completed by staff {tg.id}")
+    await audit_service.log_action(
+        session, action="deposit.completed",
+        actor_type="admin" if settings.is_admin(tg.id) else "agent",
+        actor_id=tg.id, entity_type="ticket", entity_id=ticket.id,
+    )
+    await bot_services.post_ticket_audit(
+        bot, session, ticket,
+        f"Deposit {ticket.public_ref} completed by {tg.full_name or tg.id}; customer notified.",
+    )
+    await callback.answer("Deposit completed. Customer notified.")
+    if callback.message is not None:
+        try:
+            await callback.message.edit_reply_markup(reply_markup=None)
+            await callback.message.reply("Deposit completed. The customer has been notified.")
+        except Exception:
+            pass
+
+
 @router.callback_query(F.data.startswith("delete_ticket:"))
 async def on_delete_ticket_request(callback: CallbackQuery, session: AsyncSession) -> None:
     try:
