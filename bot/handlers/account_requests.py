@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot import services as bot_services
 from bot.i18n import t, variants
-from bot.keyboards import cancel_menu, customer_support_menu, main_menu
+from bot.keyboards import cancel_menu, customer_support_menu, main_menu, document_type_menu, yes_no_menu
 from bot.states import AccountRequest
 from config.settings import settings
 from database.models import User
@@ -145,20 +145,49 @@ async def new_account_email(message: Message, state: FSMContext, lang: str) -> N
         await message.answer(t("new_account_email_invalid", lang))
         return
     await state.update_data(email=value)
-    await state.set_state(AccountRequest.passport)
-    await _ask_image(message, lang, "new_account_passport")
+    await state.set_state(AccountRequest.document_type)
+    await message.answer(t("new_account_document_type", lang), reply_markup=document_type_menu(lang))
 
 
-@router.message(AccountRequest.passport)
-async def new_account_passport(message: Message, state: FSMContext, lang: str) -> None:
-    if not _is_image(message):
-        await _ask_image(message, lang, "new_account_passport")
-        return
-    data = await state.get_data()
-    await state.update_data(media_ids=data.get("media_ids", []) + [message.message_id])
+@router.message(AccountRequest.document_type, F.text.in_(variants("btn_passport")))
+async def choose_passport(message: Message, state: FSMContext, lang: str) -> None:
+    await state.update_data(identity_document="passport")
+    await state.set_state(AccountRequest.passport_front)
+    await _ask_image(message, lang, "new_account_passport_front")
+
+
+@router.message(AccountRequest.document_type, F.text.in_(variants("btn_national_id")))
+async def choose_national_id(message: Message, state: FSMContext, lang: str) -> None:
+    await state.update_data(identity_document="national ID")
     await state.set_state(AccountRequest.national_id_front)
     await _ask_image(message, lang, "new_account_id_front")
 
+
+@router.message(AccountRequest.document_type)
+async def invalid_document_choice(message: Message, lang: str) -> None:
+    await message.answer(t("new_account_document_type", lang), reply_markup=document_type_menu(lang))
+
+
+@router.message(AccountRequest.passport_front)
+async def new_account_passport_front(message: Message, state: FSMContext, lang: str) -> None:
+    if not _is_image(message):
+        await _ask_image(message, lang, "new_account_passport_front")
+        return
+    data = await state.get_data()
+    await state.update_data(media_ids=data.get("media_ids", []) + [message.message_id])
+    await state.set_state(AccountRequest.passport_back)
+    await _ask_image(message, lang, "new_account_passport_back")
+
+
+@router.message(AccountRequest.passport_back)
+async def new_account_passport_back(message: Message, state: FSMContext, lang: str) -> None:
+    if not _is_image(message):
+        await _ask_image(message, lang, "new_account_passport_back")
+        return
+    data = await state.get_data()
+    await state.update_data(media_ids=data.get("media_ids", []) + [message.message_id])
+    await state.set_state(AccountRequest.info_card_front)
+    await _ask_image(message, lang, "new_account_info_front")
 
 @router.message(AccountRequest.national_id_front)
 async def new_account_id_front(message: Message, state: FSMContext, lang: str) -> None:
