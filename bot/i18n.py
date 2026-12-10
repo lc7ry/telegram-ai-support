@@ -129,6 +129,7 @@ _STRINGS: Dict[str, Dict[str, str]] = {
     "btn_yes": {"en": "✅ Yes", "ar": "✅ نعم", "ckb": "✅ بەڵێ"},
     "btn_no": {"en": "❌ No", "ar": "❌ لا", "ckb": "❌ نەخێر"},
     "deposit_not_made": {"en": "No deposit request was submitted. You can return when the transfer is complete.", "ar": "لم يتم إرسال طلب إيداع. يمكنك العودة بعد إتمام التحويل.", "ckb": "هیچ داواکاری پارەدانێک نەنێردرا. دوای تەواوکردنی ناردنی پارە دەتوانیت بگەڕێیتەوە."},
+    "deposit_completed_notice": {"en": "✅ Your deposit has been completed successfully. Reference: {ref}", "ar": "✅ تم إكمال الإيداع بنجاح. رقم الطلب: {ref}", "ckb": "✅ پارەدانەکەت بە سەرکەوتوویی تەواو کرا. ژمارەی داواکاری: {ref}"},
     "deposit_proof_prompt": {"en": "Send a clear photo or image of your FIB transfer receipt. This is required.", "ar": "أرسل صورة واضحة لإيصال تحويل FIB. هذا إلزامي.", "ckb": "وێنەیەکی ڕوونی پسوولەی گواستنەوەی FIB بنێرە. ئەمە پێویستە."},
     "deposit_trading_account": {"en": "Enter your trading account number so the deposit can be credited to the correct account.", "ar": "أدخل رقم حساب التداول ليتم إضافة الإيداع إلى الحساب الصحيح.", "ckb": "ژمارەی هەژماری مامەڵەکردنت بنووسە بۆ ئەوەی پارەکە بۆ هەژماری دروست زیاد بکرێت."},
 
