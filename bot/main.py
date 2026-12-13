@@ -9,6 +9,7 @@ import logging
 
 from aiogram import Bot, Dispatcher
 from aiogram.fsm.storage.memory import MemoryStorage
+from aiogram.utils.backoff import BackoffConfig
 
 from backend.services import settings_service
 from bot import services as bot_services
@@ -28,6 +29,15 @@ from database.models import TicketTelegramThread
 logger = logging.getLogger(__name__)
 
 NOTIFY_INTERVAL_SECONDS = 15
+# Telegram occasionally returns 502s or resets connections. Use a slower,
+# capped retry schedule so transient outages do not hammer getUpdates.
+POLLING_BACKOFF = BackoffConfig(
+    min_delay=5.0,
+    max_delay=60.0,
+    factor=2.0,
+    jitter=0.2,
+)
+POLLING_TIMEOUT_SECONDS = 30
 
 
 def build_dispatcher() -> Dispatcher:
@@ -90,10 +100,21 @@ async def run_bot() -> None:
     maintenance_task = asyncio.create_task(maintenance_loop(bot), name="maintenance-loop")
 
     try:
-        await bot.delete_webhook(drop_pending_updates=True)
-        logger.info("Bot is running (long polling).")
+        # Long polling requires the webhook to be disabled. Preserve queued
+        # updates on restart so a temporary host/network outage does not drop
+        # customer messages.
+        await bot.delete_webhook(drop_pending_updates=False)
+        logger.info(
+            "Bot is running (long polling; timeout=%ss, retry=%ss..%ss).",
+            POLLING_TIMEOUT_SECONDS,
+            POLLING_BACKOFF.min_delay,
+            POLLING_BACKOFF.max_delay,
+        )
         await dispatcher.start_polling(
-            bot, allowed_updates=dispatcher.resolve_used_update_types()
+            bot,
+            allowed_updates=dispatcher.resolve_used_update_types(),
+            polling_timeout=POLLING_TIMEOUT_SECONDS,
+            backoff_config=POLLING_BACKOFF,
         )
     finally:
         for task in (notify_task, maintenance_task):
